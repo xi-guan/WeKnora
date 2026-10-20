@@ -348,7 +348,7 @@ func (h *VectorStoreHandler) DeleteStore(c *gin.Context) {
 func (h *VectorStoreHandler) ListStoreTypes(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
-		"data":    types.GetVectorStoreTypes(),
+		"data":    visibleVectorStoreTypes(types.GetVectorStoreTypes()),
 	})
 }
 

@@ -19,6 +19,7 @@ import {
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import DataSourceTypeIcon from './DataSourceTypeIcon.vue'
 import { getDatasourceIconUrl } from './datasourceIcons'
+import { visibleConnector } from '@/utils/hiddenIntegrations'
 
 const props = defineProps<{
   kbId: string
@@ -1420,7 +1421,7 @@ const drawerConfirmText = computed(() => {
       <h4 class="setting-drawer__section-title">{{ t('datasource.step.selectType') }}</h4>
       <div class="ds-type-grid">
         <button
-          v-for="def in connectorDefs"
+          v-for="def in connectorDefs.filter(visibleConnector)"
           :key="def.type"
           type="button"
           :class="['ds-type-card', { disabled: !def.available }]"
