@@ -24,7 +24,7 @@ services:
     stop_grace_period: 1m
 
   redis:
-    image: redis:7.0-alpine
+    image: redis:8-alpine
     container_name: WeKnora-redis-dev
     ports:
       - "${REDIS_PORT:-6379}:6379"
@@ -241,6 +241,9 @@ services:
       context: .
       dockerfile: docker/Dockerfile.docreader
     image: wechatopenai/weknora-docreader:${WEKNORA_VERSION:-latest}
+    # always build from fork source; default pull_policy would pull the
+    # upstream image from Docker Hub when the tag is missing locally
+    pull_policy: build
     container_name: WeKnora-docreader-dev
     ports:
       - "${DOCREADER_PORT:-50051}:50051"
@@ -414,7 +417,7 @@ services:
       - full
 
   langfuse-clickhouse:
-    image: clickhouse/clickhouse-server:24.8
+    image: clickhouse/clickhouse-server:25.12
     container_name: WeKnora-langfuse-clickhouse-dev
     restart: unless-stopped
     user: "101:101"
@@ -463,7 +466,7 @@ services:
       - full
 
   langfuse-worker:
-    image: langfuse/langfuse-worker:3
+    image: langfuse/langfuse-worker:4
     container_name: WeKnora-langfuse-worker-dev
     restart: unless-stopped
     depends_on: &langfuse-dev-depends-on
@@ -529,7 +532,7 @@ services:
       - full
 
   langfuse-web:
-    image: langfuse/langfuse:3
+    image: langfuse/langfuse:4
     container_name: WeKnora-langfuse-web-dev
     restart: unless-stopped
     depends_on: *langfuse-dev-depends-on
