@@ -1,6 +1,7 @@
 # Built-in Agent Configuration with i18n support
 # Each agent has localized name, description, avatar, and config overrides per language.
 # The "default" locale is used as fallback when the user's language is not found.
+# model ids point at config/builtin_models.yaml so built-in agents work without setup; an agent saved once keeps its database config
 
 builtin_agents:
   - id: "builtin-quick-answer"
@@ -24,11 +25,13 @@ builtin_agents:
         description: "지식 베이스 RAG Q&A를 통한 빠르고 정확한 답변"
     config:
       agent_mode: "quick-answer"
+      model_id: "builtin-omlx-chat"
+      rerank_model_id: "builtin-omlx-rerank" # bge: 38 and 39 of 42 Swedish answers right vs 36 and 35 without (item 17-13); the 0.6B made it worse
       system_prompt_id: "default_kb"
       context_template_id: "default_context"
       temperature: 0.7
       max_completion_tokens: 0
-      web_search_enabled: true
+      web_search_enabled: false # any live search sends the question out; public sources are downloaded into the KB instead
       web_search_max_results: 5
       multi_turn_enabled: true
       history_turns: 5
@@ -37,11 +40,11 @@ builtin_agents:
       faq_priority_enabled: true
       faq_direct_answer_threshold: 0.9
       faq_score_boost: 1.2
-      embedding_top_k: 10
+      embedding_top_k: 30 # the reranker picks the 10 it keeps from 30 candidates
       keyword_threshold: 0.3
       vector_threshold: 0.5
       rerank_top_k: 10
-      rerank_threshold: 0.3
+      rerank_threshold: 0.02 # bge-reranker-v2-m3 scale, as conversation.rerank_threshold in config.yaml (item 17-2)
       enable_query_expansion: true
       enable_rewrite: true
       fallback_strategy: "model"
@@ -68,10 +71,12 @@ builtin_agents:
     config:
       agent_mode: "smart-reasoning"
       agent_type: "rag-qa"
+      model_id: "builtin-omlx-chat"
+      rerank_model_id: "builtin-omlx-rerank"
       system_prompt: ""
-      temperature: 0.7
+      temperature: 0.5 # at 0.7 about 1 answer in 60 opened in Norwegian or Chinese (Part 8 step 7)
       max_completion_tokens: 0
-      max_iterations: 50
+      max_iterations: 9 # pass answers took at most 6 steps; every answer over 9 was a search loop on an out-of-scope question (item 16)
       kb_selection_mode: "all"
       retrieve_kb_only_when_mentioned: false
       allowed_tools:
@@ -79,7 +84,7 @@ builtin_agents:
         - "read_document"
         - "list_documents"
         - "query_knowledge_graph"
-      web_search_enabled: true
+      web_search_enabled: false # any live search sends the question out; public sources are downloaded into the KB instead
       web_search_max_results: 5
       reflection_enabled: false
       multi_turn_enabled: true
@@ -90,7 +95,7 @@ builtin_agents:
       keyword_threshold: 0.3
       vector_threshold: 0.5
       rerank_top_k: 10
-      rerank_threshold: 0.3
+      rerank_threshold: 0.02 # bge-reranker-v2-m3 scale, as conversation.rerank_threshold in config.yaml (item 17-2)
 
   - id: "builtin-data-analyst"
     avatar: "📊"
@@ -114,6 +119,7 @@ builtin_agents:
     config:
       agent_mode: "smart-reasoning"
       agent_type: "data-analysis"
+      model_id: "builtin-omlx-chat"
       system_prompt_id: "data_analyst"
       temperature: 0.3
       max_completion_tokens: 0
@@ -158,6 +164,7 @@ builtin_agents:
     config:
       agent_mode: "smart-reasoning"
       agent_type: "wiki-qa"
+      model_id: "builtin-omlx-chat"
       system_prompt_id: "wiki_researcher"
       temperature: 0.7
       max_completion_tokens: 0
@@ -201,6 +208,7 @@ builtin_agents:
     config:
       agent_mode: "smart-reasoning"
       agent_type: "custom"
+      model_id: "builtin-omlx-chat"
       system_prompt_id: "wiki_fixer"
       temperature: 0.7
       max_completion_tokens: 0
@@ -250,6 +258,7 @@ builtin_agents:
     config:
       agent_mode: "smart-reasoning"
       agent_type: "custom"
+      model_id: "builtin-omlx-chat"
       system_prompt_id: "skill_installer"
       temperature: 0.2
       max_completion_tokens: 24576

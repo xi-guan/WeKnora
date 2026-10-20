@@ -11,7 +11,7 @@ conversation:
   keyword_threshold: 0.3
   embedding_top_k: 30
   vector_threshold: 0.2
-  rerank_threshold: 0.3
+  rerank_threshold: 0.02 # the agent's search_knowledge cut; with bge-reranker-v2-m3 the lowest passage holding an eval fact scored 0.051
   rerank_top_k: 30
   fallback_strategy: "model"
   fallback_response: "Sorry, I am unable to answer this question."
