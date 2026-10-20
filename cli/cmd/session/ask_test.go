@@ -328,6 +328,33 @@ func TestSessionAsk_AutoCreatedSessionID_PassedAsAgentRequest(t *testing.T) {
 	}
 }
 
+// TestSessionAsk_KBID_ForwardedInEveryMode pins --kb to the request, as the
+// web UI sends its selected KB to agent-chat; without it an "all KBs" agent
+// searches every KB.
+func TestSessionAsk_KBID_ForwardedInEveryMode(t *testing.T) {
+	for name, fopts := range map[string]*cmdutil.FormatOptions{"text": textOpts(), "json": jsonOpts(), "ndjson": ndjsonOpts()} {
+		t.Run(name, func(t *testing.T) {
+			_, _ = iostreams.SetForTest(t)
+			svc := &scriptedAskSvc{events: []*sdk.AgentStreamResponse{doneEvent()}}
+			opts := &AskOptions{AgentID: "ag", Query: "x", KBID: "kb_1"}
+			if err := runAsk(context.Background(), opts, fopts, svc); err != nil {
+				t.Fatalf("runAsk: %v", err)
+			}
+			if got := svc.got.req.KnowledgeBaseIDs; len(got) != 1 || got[0] != "kb_1" {
+				t.Errorf("KnowledgeBaseIDs = %v, want [kb_1]", got)
+			}
+		})
+	}
+	_, _ = iostreams.SetForTest(t)
+	svc := &scriptedAskSvc{events: []*sdk.AgentStreamResponse{doneEvent()}}
+	if err := runAsk(context.Background(), &AskOptions{AgentID: "ag", Query: "x"}, ndjsonOpts(), svc); err != nil {
+		t.Fatalf("runAsk: %v", err)
+	}
+	if svc.got.req.KnowledgeBaseIDs != nil {
+		t.Errorf("no --kb must leave KnowledgeBaseIDs unset, got %v", svc.got.req.KnowledgeBaseIDs)
+	}
+}
+
 func TestSessionAsk_ExistingSessionID_SkipsCreate(t *testing.T) {
 	_, _ = iostreams.SetForTest(t)
 	created := false

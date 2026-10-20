@@ -48,6 +48,9 @@ type Options struct {
 	Query     string
 	KBID      string
 	SessionID string
+	// AgentID applies a custom agent's retrieval and prompt config; empty
+	// means server defaults, which differ from the web UI's selected agent.
+	AgentID string
 	// Reference adds bounded kb_id/chunk_id reference events to JSON/text.
 	Reference bool
 	// Verbose surfaces the projected execution trace in JSON/text,
@@ -111,6 +114,7 @@ both flags for the complete projected stream.`,
 	}
 	cmdutil.AddKBFlag(cmd)
 	cmd.Flags().StringVar(&opts.SessionID, "session", "", "Continue an existing chat session (skip auto-create)")
+	cmd.Flags().StringVar(&opts.AgentID, "agent", "", "Answer with this agent's config, e.g. builtin-quick-answer (default: server defaults)")
 	cmd.Flags().BoolVar(&opts.Reference, "reference", false, "Include indexed references in JSON/text output")
 	cmd.Flags().BoolVar(&opts.Verbose, "verbose", false, "Include reasoning, tools, and lifecycle events in JSON/text output")
 	cmdutil.AddFormatFlag(cmd, chatFields...)
@@ -206,6 +210,7 @@ func runChatNDJSON(ctx context.Context, opts *Options, sessionID string, svc Cha
 		Query:            opts.Query,
 		KnowledgeBaseIDs: []string{opts.KBID},
 		AgentEnabled:     false,
+		AgentID:          opts.AgentID,
 		WebSearchEnabled: false,
 		Channel:          "api",
 	}
@@ -230,6 +235,7 @@ func runChatText(ctx context.Context, opts *Options, sessionID string, autoCreat
 		Query:            opts.Query,
 		KnowledgeBaseIDs: []string{opts.KBID},
 		AgentEnabled:     false,
+		AgentID:          opts.AgentID,
 		WebSearchEnabled: false,
 		Channel:          "api",
 	}
@@ -287,6 +293,7 @@ func runChatJSON(ctx context.Context, opts *Options, fopts *cmdutil.FormatOption
 		Query:            opts.Query,
 		KnowledgeBaseIDs: []string{opts.KBID},
 		AgentEnabled:     false,
+		AgentID:          opts.AgentID,
 		WebSearchEnabled: false,
 		Channel:          "api",
 	}

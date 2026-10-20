@@ -28,6 +28,7 @@ type AskOptions struct {
 	AgentID   string
 	Query     string
 	SessionID string // --session: continue an existing session (skip auto-create)
+	KBID      string // --kb: search only this KB, like the KB picked in the web UI
 	// Reference adds bounded kb_id/chunk_id reference events to JSON/text.
 	Reference bool
 	// Verbose surfaces the projected execution trace in JSON/text,
@@ -93,6 +94,7 @@ both flags for the complete projected stream.`,
 	cmd.Flags().StringVarP(&opts.AgentID, "agent", "a", "", "Agent ID to invoke (required)")
 	_ = cmd.MarkFlagRequired("agent")
 	cmd.Flags().StringVar(&opts.SessionID, "session", "", "Continue an existing chat session (skip auto-create)")
+	cmd.Flags().StringVar(&opts.KBID, "kb", "", "Knowledge base ID to search (default: the agent's own KB selection)")
 	cmd.Flags().BoolVar(&opts.Reference, "reference", false, "Include indexed references in JSON/text output")
 	cmd.Flags().BoolVar(&opts.Verbose, "verbose", false, "Include reasoning, tools, and lifecycle events in JSON/text output")
 	cmdutil.AddFormatFlag(cmd, sessionAskFields...)
@@ -181,6 +183,9 @@ func runAskNDJSON(ctx context.Context, opts *AskOptions, sessionID string, svc A
 		AgentID:      opts.AgentID,
 		Channel:      "api",
 	}
+	if opts.KBID != "" {
+		req.KnowledgeBaseIDs = []string{opts.KBID}
+	}
 	cb := func(r *sdk.AgentStreamResponse) error {
 		// NDJSON is the raw protocol/debug surface: do not filter events or
 		// mutate their payloads. JSON/text modes own presentation filtering.
@@ -203,6 +208,9 @@ func runAskText(ctx context.Context, opts *AskOptions, sessionID string, autoCre
 		AgentEnabled: true,
 		AgentID:      opts.AgentID,
 		Channel:      "api",
+	}
+	if opts.KBID != "" {
+		req.KnowledgeBaseIDs = []string{opts.KBID}
 	}
 
 	projector := sse.NewProjector(opts.Verbose, opts.Reference, "")
@@ -245,6 +253,9 @@ func runAskJSON(ctx context.Context, opts *AskOptions, fopts *cmdutil.FormatOpti
 		AgentEnabled: true,
 		AgentID:      opts.AgentID,
 		Channel:      "api",
+	}
+	if opts.KBID != "" {
+		req.KnowledgeBaseIDs = []string{opts.KBID}
 	}
 
 	projector := sse.NewProjector(opts.Verbose, opts.Reference, "")

@@ -105,6 +105,26 @@ func TestChat_StreamMode(t *testing.T) {
 	}
 }
 
+// TestChat_AgentForwarded verifies --agent reaches the request in every format,
+// so the server applies that agent's config the way the web UI's chat does.
+func TestChat_AgentForwarded(t *testing.T) {
+	for _, mode := range []cmdutil.FormatMode{cmdutil.FormatText, cmdutil.FormatJSON, cmdutil.FormatNDJSON} {
+		t.Run(string(mode), func(t *testing.T) {
+			iostreams.SetForTest(t)
+			svc := &fakeChatService{streamEvents: []*sdk.StreamResponse{
+				{ResponseType: sdk.ResponseTypeComplete, Done: true},
+			}}
+			opts := &Options{Query: "hi", KBID: "kb_1", AgentID: "builtin-quick-answer"}
+			if err := runChat(context.Background(), opts, &cmdutil.FormatOptions{Mode: mode}, svc); err != nil {
+				t.Fatalf("runChat: %v", err)
+			}
+			if svc.gotRequest == nil || svc.gotRequest.AgentID != "builtin-quick-answer" {
+				t.Errorf("expected AgentID=builtin-quick-answer, got %+v", svc.gotRequest)
+			}
+		})
+	}
+}
+
 // TestChat_NDJSON_FirstLineIsInit verifies that the NDJSON path (--format ndjson)
 // always injects an "init" line first carrying session_id and kb_id.
 func TestChat_NDJSON_FirstLineIsInit(t *testing.T) {
