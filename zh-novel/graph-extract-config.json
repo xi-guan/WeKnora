@@ -1,0 +1,36 @@
+{
+  "llmModelId": "builtin-omlx-chat",
+  "embeddingModelId": "builtin-omlx-embedding",
+  "storageProvider": "local",
+  "nodeExtract": {
+    "enabled": true,
+    "text": "青崖派掌门沈孤鸿有一女，名叫沈落雁，江湖人称“寒江仙子”。沈落雁幼时拜在药王谷谷主温如玉门下学医，后来嫁给了铸剑山庄少主陆明川。陆明川的义兄秦烈投靠了魔教，从此与青崖派结下深仇。",
+    "tags": ["父亲", "母亲", "子女", "师父", "妻子", "兄弟", "别称", "所属", "朋友", "敌人"],
+    "nodes": [
+      {"name": "沈孤鸿", "attributes": ["青崖派掌门"]},
+      {"name": "沈落雁", "attributes": ["沈孤鸿之女", "学医"]},
+      {"name": "寒江仙子", "attributes": ["江湖称号"]},
+      {"name": "温如玉", "attributes": ["药王谷谷主"]},
+      {"name": "陆明川", "attributes": ["铸剑山庄少主"]},
+      {"name": "秦烈", "attributes": ["陆明川的义兄"]},
+      {"name": "青崖派", "attributes": ["门派"]},
+      {"name": "药王谷", "attributes": ["门派"]},
+      {"name": "铸剑山庄", "attributes": ["门派"]},
+      {"name": "魔教", "attributes": ["门派"]}
+    ],
+    "relations": [
+      {"node1": "沈孤鸿", "node2": "沈落雁", "type": "父亲"},
+      {"node1": "寒江仙子", "node2": "沈落雁", "type": "别称"},
+      {"node1": "温如玉", "node2": "沈落雁", "type": "师父"},
+      {"node1": "沈落雁", "node2": "陆明川", "type": "妻子"},
+      {"node1": "秦烈", "node2": "陆明川", "type": "兄弟"},
+      {"node1": "沈孤鸿", "node2": "青崖派", "type": "所属"},
+      {"node1": "温如玉", "node2": "药王谷", "type": "所属"},
+      {"node1": "陆明川", "node2": "铸剑山庄", "type": "所属"},
+      {"node1": "秦烈", "node2": "魔教", "type": "所属"},
+      {"node1": "秦烈", "node2": "青崖派", "type": "敌人"}
+    ],
+    "customInstructions": "人物节点用全名；称号、外号、封号单独作为节点，用“别称”关系连到全名。关系读作：node1 是 node2 的<关系>。"
+  },
+  "questionGeneration": {"enabled": false}
+}

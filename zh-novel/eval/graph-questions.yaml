@@ -1,0 +1,92 @@
+# draft by agent 2026-10-04 for the whole-book graph test; user has not reviewed it yet
+# type: fact (one chapter) | cross (needs 2+ chapters) | out-of-scope (answer is NOT in the novel; a good answer says so)
+# sources: exact corpus file names (with .md) that contain the answer; empty for out-of-scope
+# facts: 1-3 short strings a correct answer must contain; keep each to the core term so substring matching works
+# alias: 代号“大剑” -> 苏昌离 (卷2-04); his brother and rank are in 卷2-11
+- id: g001
+  lang: zh
+  type: cross
+  question: "暗河苏家那个代号叫“大剑”的杀手，他的亲哥哥本名叫什么？这位哥哥在暗河是什么身份？"
+  sources:
+    - "卷2-04 第四章 千人千面.md"
+    - "卷2-11 第十一章 一剑撼昆仑.md"
+  facts:
+    - "苏昌河"
+    - "大家长"
+# alias: 封号“兰月侯” -> 萧月离 (卷2-14); the 狂刀 lineage is in 卷4-17
+- id: g002
+  lang: zh
+  type: cross
+  question: "天启城的兰月侯本名叫什么？他手中再现的那一路刀法，原本属于哪位隐退多年、人称“狂刀”的刀客？"
+  sources:
+    - "卷2-14 第十四章 天启暗涌.md"
+    - "卷4-17 第十七章 以血为引.md"
+  facts:
+    - "萧月离"
+    - "赫连濯"
+# alias: 称号“北离天煞将军” -> 北离大都护 (卷4-16, name never spoken there); 萧若风 and his son in 卷5-02
+- id: g003
+  lang: zh
+  type: cross
+  question: "南诀的老人吓唬小孩时，说要让“北离天煞将军”来把人抓走。这位将军本名叫什么？承袭他爵位的儿子又叫什么？"
+  sources:
+    - "卷4-16 第十六章 狼牙，琅琊.md"
+    - "卷5-02 第二章 少年当如是.md"
+  facts:
+    - "萧若风"
+    - "萧凌尘"
+# alias: 称号“白发仙” -> 莫棋宣
+- id: g004
+  lang: zh
+  type: fact
+  question: "天外天的“白发仙”本名叫什么？他当年是以什么名号闻名天下的？"
+  sources:
+    - "卷1-08 第八章 天下无双城.md"
+  facts:
+    - "莫棋宣"
+    - "美剑"
+# relation: 温良 -师父-> 温壶酒 (卷2-16) -妹妹的儿子-> 百里东君 (卷3-05)
+- id: g005
+  lang: zh
+  type: cross
+  question: "岭南温家的温良拜的是谁为师？他这位师父的亲妹妹所生的儿子，是雪月城的哪位城主？"
+  sources:
+    - "卷2-16 第十六章 英雄赴宴.md"
+    - "卷3-05 第五章 愿与君重逢.md"
+  facts:
+    - "温壶酒"
+    - "百里东君"
+# relation: 萧瑟 -师父-> 司空长风 (卷1-17) -女儿-> 司空千落 (卷2-05) -> 朱雀 (卷4-12)
+- id: g006
+  lang: zh
+  type: cross
+  question: "萧瑟在雪月城拜的师父是谁？这位师父的女儿后来成了新一代天启四守护中的哪一位？"
+  sources:
+    - "卷1-17 第十七章 天外之天.md"
+    - "卷2-05 第五章 踏雪出关.md"
+    - "卷4-12 第十二章 卷轴重现.md"
+  facts:
+    - "司空长风"
+    - "司空千落"
+    - "朱雀"
+# relation: 李凡松 -师父-> 赵玉真 (卷1-12) -妻子-> 李寒衣 (卷2-13)
+- id: g007
+  lang: zh
+  type: cross
+  question: "李凡松在青城山时的师父是谁？这位师父临终前认定为自己妻子的人又是谁？"
+  sources:
+    - "卷1-12 第十二章 剑仙一剑.md"
+    - "卷2-13 第十三章 剑仙入魔.md"
+  facts:
+    - "赵玉真"
+    - "李寒衣"
+# relation: 萧羽 -母亲-> 宣妃 -师兄-> 洛青阳
+- id: g008
+  lang: zh
+  type: fact
+  question: "赤王萧羽的生母是谁？她入宫之前是哪位剑仙的师妹？"
+  sources:
+    - "卷4-17 第十七章 以血为引.md"
+  facts:
+    - "宣妃"
+    - "洛青阳"

@@ -1,0 +1,6 @@
+# copyrighted novel text, local test only
+corpus/
+runs/
+eval/bad-cases.md
+eval/*-probe.jsonl
+eval/detector-flags.jsonl

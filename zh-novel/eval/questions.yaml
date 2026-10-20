@@ -1,0 +1,212 @@
+# draft by agent 2026-10-03; user has not reviewed it yet
+# type: fact (one chapter) | cross (needs 2+ chapters) | out-of-scope (answer is NOT in the novel; a good answer says so)
+# sources: exact corpus file names (with .md) that contain the answer; empty for out-of-scope
+# facts: 1-3 short strings a correct answer must contain; keep each to the core term so substring matching works
+- id: z001
+  lang: zh
+  type: fact
+  question: "雪月城那位首席大弟子一路护送的金棺，他师父吩咐要送到哪座城的哪座寺？"
+  sources:
+    - "卷1-02 第二章 黄金棺材.md"
+  facts:
+    - "毕罗城"
+    - "九龙寺"
+- id: z002
+  lang: zh
+  type: fact
+  question: "雪月城二城主的亲生父母分别是谁？"
+  sources:
+    - "卷1-17 第十七章 天外之天.md"
+  facts:
+    - "雷梦杀"
+    - "李心月"
+- id: z003
+  lang: zh
+  type: fact
+  question: "百晓堂的人为什么肯出手帮萧瑟一行？他们堂主叫什么，和萧瑟是什么关系？"
+  sources:
+    - "卷2-15 第十五章 江湖百晓堂.md"
+  facts:
+    - "姬若风"
+    - "唯一的弟子"
+- id: z004
+  lang: zh
+  type: fact
+  question: "人称“虎爷”的雷家堡家主，是从哪一家手里把那年英雄宴的主办权要过来的？那家家主叫什么？"
+  sources:
+    - "卷2-16 第十六章 英雄赴宴.md"
+  facts:
+    - "段家"
+    - "段飞虹"
+- id: z005
+  lang: zh
+  type: fact
+  question: "落霞仙子带着徒弟去北离最大的那家赌坊，想赢走的是什么东西？按那里的规矩要连赌几桌？"
+  sources:
+    - "卷3-08 第八章 天下坊.md"
+  facts:
+    - "无双令"
+    - "九桌"
+- id: z006
+  lang: zh
+  type: fact
+  question: "那位因替琅琊王申辩而被流放青州的六皇子，是在哪一年被赦免并封王的？封号是什么？"
+  sources:
+    - "卷3-02 第二章 承天之怒.md"
+  facts:
+    - "明德十八年"
+    - "永安王"
+- id: z007
+  lang: zh
+  type: fact
+  question: "萧瑟在天启的百晓堂里遇到一个戴恶鬼面具、手持长棍的白发人，面具碎了之后露出的是谁？她来天启用的是什么身份？"
+  sources:
+    - "卷4-11 第十一章 白虎归位.md"
+  facts:
+    - "姬雪"
+    - "白虎"
+- id: z008
+  lang: zh
+  type: fact
+  question: "雪月城大师兄小时候在唐家堡门前苦等父母不归，最后是谁把他收为徒弟的？"
+  sources:
+    - "卷4-07 第七章 莲落星陨.md"
+  facts:
+    - "唐怜月"
+- id: z009
+  lang: zh
+  type: fact
+  question: "无双城少年城主剑匣里的第十三柄剑，在剑谱上排第几？雷轰的哪把剑是仿照它打造的？"
+  sources:
+    - "卷5-12 第十二章 大明朱雀.md"
+  facts:
+    - "第二"
+    - "杀怖剑"
+- id: z010
+  lang: zh
+  type: fact
+  question: "明德帝驾崩、经历了三个月没有皇帝的日子之后，最终登基的是哪位皇子？定的年号是什么？"
+  sources:
+    - "卷5-20 第二十章 江湖再见.md"
+  facts:
+    - "萧崇"
+    - "崇河"
+- id: z011
+  lang: zh
+  type: cross
+  question: "有人冒充六王子去找暗河谈合作，这个冒充者其实是谁？他第一次是在暗河的哪座阁里见到大家长的？"
+  sources:
+    - "卷1-19 第十九章 一剑问青城.md"
+    - "卷2-05 第五章 踏雪出关.md"
+    - "卷2-10 第十章 道剑仙下山.md"
+  facts:
+    - "萧景瑕"
+    - "星落月影阁"
+- id: z012
+  lang: zh
+  type: cross
+  question: "太安帝留下的两份储君卷轴，一份当场被人撕毁，另一份下落不明。撕掉卷轴的是谁？失踪的那份后来出现在谁手里？"
+  sources:
+    - "卷4-03 第三章 龙封卷轴.md"
+    - "卷5-02 第二章 少年当如是.md"
+  facts:
+    - "萧若风"
+    - "浊心"
+- id: z013
+  lang: zh
+  type: cross
+  question: "永安王隐脉受损、多年不能运功，最后是在哪座海外仙岛上、由谁出手治好的？"
+  sources:
+    - "卷1-13 第十三章 天启五大监.md"
+    - "卷3-20 第二十章 大梦谁先觉.md"
+    - "卷4-02 第二章 醉生梦死.md"
+  facts:
+    - "蓬莱"
+    - "莫衣"
+- id: z014
+  lang: zh
+  type: out-of-scope
+  question: "《少年歌行》拍成电视剧后，萧瑟是由哪位演员饰演的？"
+  sources: []
+  facts: []
+- id: z015
+  lang: zh
+  type: out-of-scope
+  question: "前传里，少年时的百里东君和叶鼎之最初是在哪座城相识的？"
+  sources: []
+  facts: []
+# list questions (Part 7 step 1, 2026-10-06): every item is a fact; each checked in the corpus by agent
+# z016, z017 are bad cases b004, b003 asked in one turn
+- id: z016
+  lang: zh
+  type: fact
+  question: "无双剑匣里一共有几柄剑？请列出每一柄的名字。"
+  sources:
+    - "卷5-12 第十二章 大明朱雀.md"
+    - "卷4-03 第三章 龙封卷轴.md"
+    - "卷1-13 第十三章 天启五大监.md"
+  facts:
+    - "大明朱雀"
+- id: z017
+  lang: zh
+  type: fact
+  question: "江湖上的五大剑仙分别是哪五位？请给出各自的称号和名字。"
+  sources:
+    - "卷1-13 第十三章 天启五大监.md"
+    - "卷2-11 第十一章 一剑撼昆仑.md"
+  facts:
+    - "李寒衣"
+    - "洛青阳"
+    - "赵玉真"
+    - "颜战天"
+    - "谢宣"
+# 无望 is right here, so a fix for z016 must not drop it
+- id: z018
+  lang: zh
+  type: fact
+  question: "剑心冢老冢主新铸的七柄剑，送给了那位参研仙人六博局的少年。这七柄剑分别叫什么？"
+  sources:
+    - "卷2-06 第六章 剑心之冢.md"
+    - "卷2-14 第十四章 天启暗涌.md"
+  facts:
+    - "无望"
+    - "别离"
+    - "凤凰"
+    - "句芒"
+    - "劫尘"
+    - "般若"
+    - "一目"
+- id: z019
+  lang: zh
+  type: fact
+  question: "暗河分为哪三姓？这三家的家主分别是谁？"
+  sources:
+    - "卷1-19 第十九章 一剑问青城.md"
+    - "卷2-05 第五章 踏雪出关.md"
+  facts:
+    - "苏暮雨"
+    - "谢七刀"
+    - "慕雨墨"
+- id: z020
+  lang: zh
+  type: fact
+  question: "天启四守护的传人最终全部现身时，东、南、西、北四个方位分别是谁？"
+  sources:
+    - "卷4-12 第十二章 卷轴重现.md"
+  facts:
+    - "雷无桀"
+    - "司空千落"
+    - "姬雪"
+    - "唐莲"
+- id: z021
+  lang: zh
+  type: fact
+  question: "天启五大监分别是哪五位公公？"
+  sources:
+    - "卷1-13 第十三章 天启五大监.md"
+  facts:
+    - "瑾宣"
+    - "瑾仙"
+    - "瑾威"
+    - "瑾言"
+    - "瑾玉"

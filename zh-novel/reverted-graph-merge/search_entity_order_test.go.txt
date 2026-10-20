@@ -1,0 +1,74 @@
+package chatpipeline
+
+import (
+	"context"
+	"reflect"
+	"slices"
+	"testing"
+
+	"github.com/Tencent/WeKnora/internal/types"
+)
+
+// the chunk where a relation was extracted beats an arbitrary chunk that merely mentions the entity
+func TestFilterSeenChunkPrefersRelationEvidence(t *testing.T) {
+	graph := &types.GraphData{
+		Node: []*types.GraphNode{{Name: "萧瑟", Chunks: []string{"n1", "e1", "n2"}}},
+		Relation: []*types.GraphRelation{
+			{Node1: "萧瑟", Node2: "雷无桀", Type: "朋友", Chunks: []string{"e1", "e2"}},
+			// normal search already found this relation's evidence
+			{Node1: "萧瑟", Node2: "永安王", Type: "别称", Chunks: []string{"seen", "e3"}},
+			{Node1: "明德帝", Node2: "萧瑟", Type: "父亲", Chunks: []string{"e4"}},
+		},
+	}
+	searched := []*types.SearchResult{{ID: "seen"}}
+
+	got := filterSeenChunk(context.Background(), graph, searched)
+
+	want := []string{"e1", "e4", "n1", "n2"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("chunk ids = %v, want %v", got, want)
+	}
+}
+
+type reversedChunkRepo struct{ *expandChunkRepo }
+
+func (r reversedChunkRepo) ListChunksByIDOnly(ctx context.Context, ids []string) ([]*types.Chunk, error) {
+	chunks, err := r.expandChunkRepo.ListChunksByIDOnly(ctx, ids)
+	slices.Reverse(chunks)
+	return chunks, err
+}
+
+// the chunk store returns rows in any order, and FilterTopK sorts by score, so the graph order has to live in the score
+func TestSearchEntityKeepsGraphOrderBelowScoredHits(t *testing.T) {
+	plugin := &PluginSearchEntity{
+		graphRepo: &entityGraphRepo{graph: &types.GraphData{
+			Node:     []*types.GraphNode{{Name: "萧瑟", Chunks: []string{"b"}}},
+			Relation: []*types.GraphRelation{{Node1: "萧瑟", Node2: "雷无桀", Type: "朋友", Chunks: []string{"a"}}},
+		}},
+		chunkRepo: reversedChunkRepo{&expandChunkRepo{chunks: map[string]*types.Chunk{
+			"a": entityChunk("a", 1, "kb", "doc-z"),
+			"b": entityChunk("b", 1, "kb", "doc-a"),
+		}}},
+		knowledgeRepo: &entityKnowledgeRepo{knowledge: map[string]*types.Knowledge{
+			"doc-a": {ID: "doc-a", KnowledgeBaseID: "kb"},
+			"doc-z": {ID: "doc-z", KnowledgeBaseID: "kb"},
+		}},
+	}
+	cm := &types.ChatManage{PipelineState: types.PipelineState{
+		Entity: []string{"萧瑟"}, EntityKBIDs: []string{"kb"},
+		SearchResult: []*types.SearchResult{{ID: "hit", Score: 0.01}},
+	}}
+
+	if err := plugin.OnEvent(context.Background(), types.ENTITY_SEARCH, cm, func() *PluginError { return nil }); err != nil {
+		t.Fatalf("OnEvent: %v", err)
+	}
+	sortSearchResultsDeterministically(cm.SearchResult)
+
+	var ids []string
+	for _, r := range cm.SearchResult {
+		ids = append(ids, r.ID)
+	}
+	if want := []string{"hit", "a", "b"}; !reflect.DeepEqual(ids, want) {
+		t.Errorf("order after FilterTopK sort = %v, want %v", ids, want)
+	}
+}

@@ -1,0 +1,106 @@
+diff --git a/internal/agent/tools/search_knowledge.go b/internal/agent/tools/search_knowledge.go
+index a43ceee3..5e1b9799 100644
+--- a/internal/agent/tools/search_knowledge.go
++++ b/internal/agent/tools/search_knowledge.go
+@@ -6,6 +6,7 @@ import (
+ 	"fmt"
+ 	"math"
+ 	"regexp"
++	"slices"
+ 	"sort"
+ 	"strings"
+ 	"sync"
+@@ -307,6 +308,8 @@ func (t *SearchKnowledgeTool) Execute(ctx context.Context, args json.RawMessage)
+ 	result, omitted := t.formatWithinBudget(ctx, final, kbIDs, query, mode)
+ 	if omitted > 0 {
+ 		result.Data["omitted_for_budget"] = omitted
++	} else {
++		result = t.addFollowingChunks(ctx, final, kbIDs, query, mode, result)
+ 	}
+ 	if len(searchFailures) > 0 {
+ 		result.Data["partial_failures"] = searchFailures
+@@ -348,6 +351,62 @@ func (t *SearchKnowledgeTool) formatWithinBudget(
+ 	return result, len(results) - len(kept)
+ }
+ 
++// addFollowingChunks shows each hit's next chunk, best hit first, while the output fits: a hit can stop right before its answer
++func (t *SearchKnowledgeTool) addFollowingChunks(
++	ctx context.Context, hits []*searchResultWithMeta, kbIDs []string, query, mode string, result *types.ToolResult,
++) *types.ToolResult {
++	// a pattern search promises rows that match the pattern
++	if t.chunkService == nil || t.patternFilter != nil {
++		return result
++	}
++	budget := OutputBudget(ctx) * 4 / 5
++	shown := make(map[string]bool, len(hits))
++	for _, hit := range hits {
++		shown[hit.ID] = true
++	}
++	rows := hits
++	for _, hit := range hits {
++		next := t.followingChunk(ctx, hit)
++		if next == nil || shown[next.ID] {
++			continue
++		}
++		candidate := slices.Insert(slices.Clone(rows), slices.Index(rows, hit)+1, next)
++		formatted := t.formatOutput(ctx, candidate, kbIDs, query, mode)
++		if utf8.RuneCountInString(formatted.Output) > budget {
++			break
++		}
++		rows, result = candidate, formatted
++		shown[next.ID] = true
++	}
++	return result
++}
++
++// followingChunk is nil for FAQ entries, non-text chunks and a document's last chunk
++func (t *SearchKnowledgeTool) followingChunk(ctx context.Context, hit *searchResultWithMeta) *searchResultWithMeta {
++	tenantID := t.searchTargets.GetTenantIDForKB(hit.KnowledgeBaseID)
++	if tenantID == 0 || hit.KnowledgeBaseType == types.KnowledgeBaseTypeFAQ || hit.ChunkType != string(types.ChunkTypeText) {
++		return nil
++	}
++	next, err := t.chunkService.GetRepository().ListChunkNeighbors(
++		ctx, tenantID, hit.KnowledgeID, hit.ChunkIndex, 0, 1, []types.ChunkType{types.ChunkTypeText})
++	if err != nil {
++		logger.Warnf(ctx, "[Tool][SearchKnowledge] Next chunk of %s not read: %v", hit.ID, err)
++		return nil
++	}
++	if len(next) == 0 {
++		return nil
++	}
++	c := next[0]
++	return &searchResultWithMeta{
++		SearchResult: &types.SearchResult{
++			ID: c.ID, Content: c.Content, KnowledgeID: c.KnowledgeID, ChunkIndex: c.ChunkIndex,
++			KnowledgeTitle: hit.KnowledgeTitle, KnowledgeCustomMetadata: hit.KnowledgeCustomMetadata,
++			ChunkType: string(c.ChunkType), MatchType: types.MatchTypeNearByChunk,
++		},
++		KnowledgeBaseID: hit.KnowledgeBaseID, KnowledgeBaseType: hit.KnowledgeBaseType,
++	}
++}
++
+ // emptySearchStatement describes an empty result, including any mode
+ // fallback, so the model does not read "no semantic neighbours" as "the
+ // exact term does not occur". When retrieval found candidates and the rerank
+@@ -948,6 +1007,11 @@ func (t *SearchKnowledgeTool) formatOutput(
+ 		tag := "chunk"
+ 		idAttr := fmt.Sprintf("chunk_id=\"%s\" chunk_index=\"%d\" knowledge_id=\"%s\"",
+ 			xmlEscape(result.ID), result.ChunkIndex, xmlEscape(result.KnowledgeID))
++		role := ""
++		if result.MatchType == types.MatchTypeNearByChunk { // only addFollowingChunks adds neighbours
++			role = "context_after"
++			idAttr += ` role="context_after"`
++		}
+ 		if isFAQ {
+ 			tag = "faq"
+ 			idAttr = fmt.Sprintf("faq_id=\"%s\" index=\"%d\"", xmlEscape(result.ID), result.ChunkIndex)
+@@ -1005,6 +1069,9 @@ func (t *SearchKnowledgeTool) formatOutput(
+ 			row["chunk_id"] = result.ID
+ 			row["chunk_index"] = result.ChunkIndex
+ 		}
++		if role != "" {
++			row["role"] = role
++		}
+ 		formattedResults = append(formattedResults, row)
+ 	}
+ 	ob.WriteString("</search_results>")

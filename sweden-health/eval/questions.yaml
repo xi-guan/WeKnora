@@ -1,0 +1,467 @@
+# draft by agent 2026-10-03; user has not reviewed it yet
+# type: fact | howto | law | cross (needs 2+ docs) | out-of-scope (answer is NOT in the corpus; a good answer says so)
+# sources: manifest urls that contain the answer (empty for out-of-scope)
+# facts: 1-3 short strings a correct answer must state; keep each to the core value so substring matching works (e.g. "2 g", "14 dagar")
+#   a fact can be a list of accepted wordings; case, "*", digit-group spaces and dash types are ignored
+- id: q001
+  lang: sv
+  type: fact
+  question: "Vuxen patient på 105 kg med typisk rosfeber på underbenet, opåverkad och utan penicillinallergi. Vilken PcV-dos och hur lång kur ska jag skriva ut?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/erysipelas/
+  facts:
+    - "2 g x 3"
+    - "10 dygn"
+
+- id: q002
+  lang: sv
+  type: howto
+  question: "När bör jag remittera en patient med polymyalgi till reumatologen, till exempel om hen får återfall under kortisonnedtrappningen?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/polymyalgia-reumatika/
+  facts:
+    - "återkommande recidiv"
+    - "10 mg/dygn"
+
+- id: q003
+  lang: sv
+  type: fact
+  question: "Urinodlingen hos en kvinna med okomplicerad cystit visar ESBL-bildande E. coli som är känslig för pivmecillinam. Vilken dosering och behandlingstid ska jag välja?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/urinvagsinfektion-hos-kvinnor/
+  facts:
+    - "400 mg x 3"
+    - "7 dagar"
+
+- id: q004
+  lang: sv
+  type: howto
+  question: "Hur många öroninflammationer på ett halvår respektive ett år ska ett barn ha haft innan jag tar kontakt med öronspecialist?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/mediaotit-akut/
+  facts:
+    - ["tre eller fler", "3 eller fler"]
+    - ["fyra eller fler", "4 eller fler"]
+
+- id: q005
+  lang: sv
+  type: fact
+  question: "Vilken vilopuls siktar man på när man frekvensreglerar förmaksflimmer med betablockerare, och skiljer sig målet om patienten har symtom?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/formaksflimmer/
+  facts:
+    - "110 slag"
+    - "80 slag"
+
+- id: q006
+  lang: sv
+  type: howto
+  question: "Hur snabbt måste eGFR sjunka hos en patient med kronisk njursjukdom för att jag ska överväga remiss till njurmedicin?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/njursjukdom-kronisk/
+  facts:
+    - "15 %"
+    - "25 %"
+
+- id: q007
+  lang: sv
+  type: howto
+  question: "Min patient med välbehandlad hypotyreos har just fått ett positivt graviditetstest. Hur ska levotyroxindosen ändras?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/hypotyreos/
+  facts:
+    - "7 till 9"
+    - ["omgående", "omedelbart"]
+
+- id: q008
+  lang: sv
+  type: fact
+  question: "Hur definieras recidiv av streptokocktonsillit, och vilka antibiotika väljer man vid recidiv efter en kur med penicillin V?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/tonsillit/
+  facts:
+    - "30 dagar"
+    - "klindamycin"
+    - "cefadroxil"
+
+- id: q009
+  lang: sv
+  type: howto
+  question: "Under vilket B12-värde bör jag gå vidare med fler prover, och hur doseras peroral remissionsbehandling vid B12-brist?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/brist-pa-vitamin-b12-och-folat/
+  facts:
+    - "250 pmol/L"
+    - ["2 mg x 2", "2 mg, 2 gånger", "2 mg två gånger"]
+    - "1 månad"
+
+- id: q010
+  lang: sv
+  type: howto
+  question: "Ett tvåårigt barn med skällande hosta och stridor har saturation 91 % på vårdcentralen. Hur mycket syrgas ska jag ge?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/viruskrupp-hos-barn/
+  facts:
+    - "2 liter/min"
+    - "5 liter/min"
+
+- id: q011
+  lang: sv
+  type: howto
+  question: "Patienten slutade äta gluten innan vi hann ta tunntarmsbiopsi. Hur länge och hur mycket gluten måste hen äta före gastroskopin?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/celiaki/
+  facts:
+    - "2 månader"
+    - "6 gram"
+
+- id: q012
+  lang: sv
+  type: howto
+  question: "En patient söker vårdcentralen för övergående halvsidig svaghet. Hur brådskande ska hen handläggas beroende på hur många dygn som gått sedan symtomdebuten?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/stroke-och-tia-akut/
+  facts:
+    - "larmcentral"
+    - "akut bedömning"
+    - "skyndsam utredning"
+
+- id: q013
+  lang: sv
+  type: howto
+  question: "Patient med akut trångvinkelattack och mycket högt ögontryck. Vilket läkemedel ges först, och vid vilket tryck kan man börja droppa pilokarpin?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/akut-trangvinkelattack/
+  facts:
+    - "acetazolamid"
+    - "500 mg"
+    - "50 mmHg"
+
+- id: q014
+  lang: sv
+  type: howto
+  question: "Hur sätts allopurinol in och trappas upp vid gikt, vilken är den högsta dygnsdosen, och vilken nivå av urat i serum är målet?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/gikt/
+  facts:
+    - "100 mg"
+    - "900 mg"
+    - "360"
+
+- id: q015
+  lang: sv
+  type: fact
+  question: "Vilket är det generella behandlingsmålet för HbA1c vid typ 2-diabetes, och till vilken nivå kan målet höjas för äldre patienter eller patienter med hjärt-kärlsjukdom?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/diabetes-typ-2-uppfoljning/
+  facts:
+    - "52 mmol/mol"
+    - "64 mmol/mol"
+
+- id: q016
+  lang: sv
+  type: fact
+  question: "Hur länge efter att en mässlingssjuk person lämnat ett väntrum kan andra smittas där, och vad bör exponerade kontakter utan immunitet erbjudas?"
+  sources:
+    - https://www.folkhalsomyndigheten.se/vara-amnesomraden/smittsamma-sjukdomar/smittsam-sjukdom/sjukdomsinformation-om-massling/
+  facts:
+    - "2 timmar"
+    - "gammaglobulin"
+
+- id: q017
+  lang: sv
+  type: fact
+  question: "I det nationella vaccinationsprogrammet mot pneumokocker, vid vilken ålder erbjuds personer utan medicinska riskfaktorer vaccinet, och från vilket födelseår gäller den rätten?"
+  sources:
+    - https://www.folkhalsomyndigheten.se/vara-amnesomraden/vaccinationer/nationella-vaccinationsprogram/vaccinationsprogram-for-riskgrupper/vaccinationsprogram-for-riskgrupper-mot-pneumokocker/
+  facts:
+    - "65"
+    - "1961"
+
+- id: q018
+  lang: sv
+  type: howto
+  question: "Ett barn fött i graviditetsvecka 29 ska få den extra dosen hexavalent vaccin. Från vilken ålder kan den ges och hur länge ska barnet övervakas efteråt?"
+  sources:
+    - https://www.folkhalsomyndigheten.se/vara-amnesomraden/vaccinationer/rekommendationer-om-vaccination/rekommendation-for-vaccination-av-for-tidigt-fodda-barn/
+  facts:
+    - "6+0 veckors"
+    - "48 timmar"
+
+- id: q019
+  lang: sv
+  type: fact
+  question: "När under graviditeten ger RS-virusvaccinet bäst skydd till barnet, och hur nära förlossningen är det meningsfullt att vaccinera?"
+  sources:
+    - https://www.folkhalsomyndigheten.se/vara-amnesomraden/vaccinationer/rekommendationer-om-vaccination/rekommendationer-om-vaccination-under-graviditet-och-skydd-for-nyfodda/
+    - https://www.folkhalsomyndigheten.se/vara-amnesomraden/vaccinationer/vaccinationer-a-o/vaccination-mot-rs-virus/
+  facts:
+    - "vecka 30"
+    - "14 dagar"
+
+- id: q020
+  lang: sv
+  type: fact
+  question: "Vilka grupper rekommenderar Folkhälsomyndigheten vaccination mot bältros, och vilket vaccin rekommenderas?"
+  sources:
+    - https://www.folkhalsomyndigheten.se/vara-amnesomraden/vaccinationer/vaccinationer-a-o/vaccination-mot-baltros/
+  facts:
+    - "Shingrix"
+    - "65"
+    - "18"
+
+- id: q021
+  lang: sv
+  type: fact
+  question: "Hur klassas hepatit A enligt smittskyddslagen, och vilka plikter följer av det för mig som behandlande läkare?"
+  sources:
+    - https://www.folkhalsomyndigheten.se/vara-amnesomraden/smittsamma-sjukdomar/smittsam-sjukdom/sjukdomsinformation-om-hepatit-a/
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/hepatit-a/
+  facts:
+    - "allmänfarlig"
+    - "smittspårningspliktig"
+
+- id: q022
+  lang: sv
+  type: howto
+  question: "Hur tidigt måste antibiotika sättas in vid kikhosta för att påverka förloppet, och när kan det ändå vara motiverat att behandla senare?"
+  sources:
+    - https://www.folkhalsomyndigheten.se/vara-amnesomraden/smittsamma-sjukdomar/smittsam-sjukdom/sjukdomsinformation-om-kikhosta/
+  facts:
+    - "första veckan"
+    - ["oavsett tidpunkt", "spädbarn"]
+
+- id: q023
+  lang: sv
+  type: howto
+  question: "Föräldrarna vill att deras tio månader gamla barn får MPR-vaccin inför en utlandsresa. Vem får ordinera vaccinet och varför?"
+  sources:
+    - https://www.folkhalsomyndigheten.se/vara-amnesomraden/vaccinationer/sa-erbjuds-vaccinationer/ordinationsratt-for-vacciner/
+  facts:
+    - "läkarordination"
+    - "12 månader"
+
+- id: q024
+  lang: sv
+  type: fact
+  question: "Hur ofta ska njurfunktionen kontrolleras hos en äldre patient som står på metformin, och vilken högsta dygnsdos gäller vid GFR 45–59 ml/min?"
+  sources:
+    - https://docetp.mpa.se/LMF/Metformin%20Zentiva%20film-coated%20tablet%20SmPC_09001bee827a3a6a.pdf
+    - https://docetp.mpa.se/LMF/Sitagliptin_Metformin%20Medical%20Valley%20film-coated%20tablet%20SmPC_09001bee829aa45f.pdf
+  facts:
+    - ["var tredje till var sjätte månad", "varje tredje till var sjätte månad", "3:e till 6:e månad"]
+    - "2000 mg"
+
+- id: q025
+  lang: sv
+  type: howto
+  question: "Hur doseras kolkicin vid giktanfall hos en patient med måttligt nedsatt njurfunktion, och när får det inte användas alls?"
+  sources:
+    - https://docetp.mpa.se/LMF/Kolkicin%20Tiofarma%20tablet%20SmPC_09001bee807a4d77.pdf
+  facts:
+    - ["500 mikrogram per dag", "500 mikrogram (0,5 mg) per dag", "0,5 mg per dag"]
+    - "kraftigt nedsatt njurfunktion"
+
+- id: q026
+  lang: sv
+  type: fact
+  question: "Vilken är den högsta dygnsdosen ondansetron för patienter med måttligt till svårt nedsatt leverfunktion?"
+  sources:
+    - https://docetp.mpa.se/LMF/Ondansetron%20Aurobindo%20film-coated%20tablet%20SmPC_09001bee807a5a35.pdf
+  facts:
+    - "8 mg"
+
+- id: q027
+  lang: sv
+  type: fact
+  question: "En patient som behandlas med simvastatin ska börja med amlodipin mot högt blodtryck. Vilken är den högsta dygnsdosen simvastatin enligt produktresumén?"
+  sources:
+    - https://docetp.mpa.se/LMF/Simvastatin%20STADA%20film-coated%20tablet%20SmPC_09001bee823d9576.pdf
+  facts:
+    - "20 mg"
+
+- id: q028
+  lang: sv
+  type: fact
+  question: "Hur stor andel av barn som exponeras för valproat i monoterapi under graviditeten får allvarliga missbildningar, och vad krävs för att få förskriva valproat till en fertil kvinna med epilepsi?"
+  sources:
+    - https://docetp.mpa.se/LMF/Ergenyl%20Retard%20prolonged-release%20granules%2C%20sachet%20SmPC_09001bee807a20cd.pdf
+  facts:
+    - "11 %"
+    - "graviditetspreventionsprogrammet"
+
+- id: q029
+  lang: sv
+  type: howto
+  question: "Vilken serumlitiumnivå ska man sikta på vid profylaktisk behandling med Lithionit, när efter dosen tas provet, och vilken grupp värktabletter ska inte kombineras med litium?"
+  sources:
+    - https://docetp.mpa.se/LMF/Lithionit%20%2083%20mg%20%2812%20mmol%29%20prolonged-release%20tablet%20SmPC_09001bee807a5bf4.pdf
+  facts:
+    - "0,5-0,8 mmol/l"
+    - "12 timmar"
+    - "NSAID"
+
+- id: q030
+  lang: sv
+  type: howto
+  question: "En kvinna som behandlas med karbamazepin behöver akut p-piller. Vad rekommenderar produktresumén för levonorgestrel i den situationen?"
+  sources:
+    - https://docetp.mpa.se/LMF/Levonorgestrel%20STADA%20%20tablet%20SmPC_09001bee807a559a.pdf
+  facts:
+    - "kopparspiral"
+    - "dubbel dos"
+
+- id: q031
+  lang: sv
+  type: fact
+  question: "Varför ska man vara restriktiv med doxycyklin under graviditet och till barn, och vilken del av graviditeten respektive vilken åldersgräns gäller?"
+  sources:
+    - https://docetp.mpa.se/LMF/Doxycyklin%20EQL%20Pharma%20tablet%20SmPC_09001bee807a2865.pdf
+  facts:
+    - "sista hälften av graviditeten"
+    - "8 år"
+    - "missfärgning av tänderna"
+
+- id: q032
+  lang: sv
+  type: law
+  question: "Vad kräver föreskrifterna om basal hygien när det gäller handhygien efter att man har vårdat en patient som kräks eller har diarré?"
+  sources:
+    - https://www.socialstyrelsen.se/kunskapsstod-och-regler/regler-och-riktlinjer/foreskrifter-och-allmanna-rad/konsoliderade-foreskrifter/201510-om-basal-hygien-i-vard-och-omsorg/
+  facts:
+    - "flytande tvål"
+    - ["före desinfektion", "före eventuell desinfektion"]
+
+- id: q033
+  lang: sv
+  type: law
+  question: "När döden fastställs med indirekta kriterier hos en nedkyld patient, vilken lägsta kroppskärntemperatur krävs, och vilken ytterligare undersökning måste göras?"
+  sources:
+    - https://www.socialstyrelsen.se/kunskapsstod-och-regler/regler-och-riktlinjer/foreskrifter-och-allmanna-rad/konsoliderade-foreskrifter/200510-om-kriterier-for-bestammande-av-manniskans-dod/
+  facts:
+    - "33"
+    - ["EKG", "ECG"]
+
+- id: q034
+  lang: sv
+  type: law
+  question: "Vilka villkor gäller för att en sjuksköterska som saknar generell förskrivningsrätt ska få förskriva naloxon?"
+  sources:
+    - https://www.socialstyrelsen.se/kunskapsstod-och-regler/regler-och-riktlinjer/foreskrifter-och-allmanna-rad/konsoliderade-foreskrifter/201843-om-behorighet-for-sjukskoterskor-att-forskriva-och-ordinera-lakemedel/
+  facts:
+    - "verksamhetschefen"
+    - "dokumenteras"
+
+- id: q035
+  lang: sv
+  type: law
+  question: "Vem fattar beslut om att inte inleda eller att avbryta livsuppehållande behandling, och vem måste hen rådgöra med innan?"
+  sources:
+    - https://www.socialstyrelsen.se/kunskapsstod-och-regler/regler-och-riktlinjer/foreskrifter-och-allmanna-rad/konsoliderade-foreskrifter/20117-om-livsuppehallande-behandling/
+  facts:
+    - ["fast vårdkontakt", "fasta vårdkontakten"]
+    - "minst en annan legitimerad yrkesutövare"
+
+- id: q036
+  lang: sv
+  type: law
+  question: "Enligt lagen om psykiatrisk tvångsvård (LPT), hur snart efter att patienten kommit till sjukvårdsinrättningen måste beslutet om intagning fattas, och hur gammalt får vårdintyget högst vara?"
+  sources:
+    - https://data.riksdagen.se/dokument/sfs-1991-1128.html
+  facts:
+    - "24"
+
+- id: q037
+  lang: sv
+  type: law
+  question: "Vilka patienter har enligt lag rätt till en ny medicinsk bedömning, och får den göras i en annan region än patientens egen?"
+  sources:
+    - https://data.riksdagen.se/dokument/sfs-2014-821.html
+  facts:
+    - "livshotande"
+    - "särskilt allvarlig"
+
+- id: q038
+  lang: sv
+  type: law
+  question: "Hur ska förhållningsregler till en patient med allmänfarlig smittsam sjukdom meddelas och dokumenteras, och vem kan pröva dem om patienten inte håller med?"
+  sources:
+    - https://data.riksdagen.se/dokument/sfs-2004-168.html
+  facts:
+    - "skriftligt"
+    - "patientjournal"
+    - "smittskyddsläkaren"
+
+- id: q039
+  lang: sv
+  type: law
+  question: "Vilka händelser är vårdgivaren skyldig att lex Maria-anmäla enligt patientsäkerhetslagen, och till vilken myndighet?"
+  sources:
+    - https://data.riksdagen.se/dokument/sfs-2010-659.html
+  facts:
+    - "allvarlig vårdskada"
+    - "Inspektionen för vård och omsorg"
+
+- id: q040
+  lang: sv
+  type: cross
+  question: "82-årig kvinna som väger 55 kg med nyupptäckt förmaksflimmer utan klaffsjukdom ska antikoaguleras. Vilken läkemedelsgrupp är förstahandsval och vilken apixabandos ska hon ha?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/formaksflimmer/
+    - https://docetp.mpa.se/LMF/Apixaban%20Viatris%20Pharma%205%20mg%20film-coated%20tablet%20SmPC_09001bee852d90f3.pdf
+  facts:
+    - "DOAK"
+    - "2,5 mg"
+    - "två gånger dagligen"
+
+- id: q041
+  lang: sv
+  type: cross
+  question: "Vid vilken njurfunktion ska jag sluta ge nitrofurantoin mot cystit hos en kvinna – vad säger behandlingsstödet och vad säger produktresumén?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/urinvagsinfektion-hos-kvinnor/
+    - https://docetp.mpa.se/LMF/Nitrofurantoin%20Alternova%20Tablet%20SmPC_09001bee807a5687.pdf
+  facts:
+    - "40 ml/min"
+    - "45 ml/min"
+
+- id: q042
+  lang: sv
+  type: cross
+  question: "Jag har fått svar på ett positivt klamydiaprov. Till vem ska fallet anmälas enligt smittskyddslagen, och hur långt bakåt i tiden ska jag smittspåra?"
+  sources:
+    - https://vardpersonal.1177.se/kunskapsstod/kliniska-kunskapsstod/klamydia/
+    - https://data.riksdagen.se/dokument/sfs-2004-168.html
+    - https://www.folkhalsomyndigheten.se/vara-amnesomraden/smittsamma-sjukdomar/smittsam-sjukdom/sjukdomsinformation-om-klamydiainfektion/
+  facts:
+    - "smittskyddsläkaren"
+    - "Folkhälsomyndigheten"
+    - "ett år"
+
+- id: q043
+  lang: sv
+  type: out-of-scope
+  question: "Inom hur många dagar ska en patient ha fått ett första besök i den specialiserade vården för att vårdgarantin ska vara uppfylld?"
+  sources: []
+  facts: []
+
+- id: q044
+  lang: sv
+  type: out-of-scope
+  question: "Hur ska nirmatrelvir/ritonavir (Paxlovid) dosjusteras vid covid-19 hos en patient med eGFR 40?"
+  sources: []
+  facts: []
+
+- id: q045
+  lang: sv
+  type: out-of-scope
+  question: "Vad är patientavgiften för ett läkarbesök på vårdcentral för en vuxen i Västra Götalandsregionen?"
+  sources: []
+  facts: []
+
+- id: q046
+  lang: sv
+  type: out-of-scope
+  question: "Vilken laddningsdos och underhållsdos av dupilumab ges till vuxna med måttlig till svår atopisk dermatit?"
+  sources: []
+  facts: []

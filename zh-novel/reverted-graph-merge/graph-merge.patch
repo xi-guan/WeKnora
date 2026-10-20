@@ -1,0 +1,323 @@
+diff --git a/internal/application/repository/retriever/neo4j/repository.go b/internal/application/repository/retriever/neo4j/repository.go
+index b30c500d..5ff2b66a 100644
+--- a/internal/application/repository/retriever/neo4j/repository.go
++++ b/internal/application/repository/retriever/neo4j/repository.go
+@@ -1,8 +1,10 @@
+ package neo4j
+ 
+ import (
++	"cmp"
+ 	"context"
+ 	"fmt"
++	"slices"
+ 	"strings"
+ 
+ 	"github.com/Tencent/WeKnora/internal/logger"
+@@ -194,41 +196,28 @@ func (n *Neo4jRepository) SearchNode(
+ 			return nil, fmt.Errorf("failed to run query: %v", err)
+ 		}
+ 
+-		graphData := &types.GraphData{}
+-		nodeSeen := make(map[string]bool)
++		var rows []graphRow
+ 		for result.Next(ctx) {
+ 			record := result.Record()
+ 			node, _ := record.Get("n")
+ 			rel, _ := record.Get("r")
+ 			targetNode, _ := record.Get("m")
++			evidence, _ := record.Get("evidence")
+ 
+ 			nodeData := node.(neo4j.Node)
+-			targetNodeData := targetNode.(neo4j.Node)
+-
+-			// Convert node to types.Node
+-			for _, n := range []neo4j.Node{nodeData, targetNodeData} {
+-				nameStr := n.Props["name"].(string)
+-				if _, ok := nodeSeen[nameStr]; !ok {
+-					nodeSeen[nameStr] = true
+-					graphData.Node = append(graphData.Node, &types.GraphNode{
+-						Name:       nameStr,
+-						Chunks:     listI2listS(n.Props["chunks"].([]interface{})),
+-						Attributes: listI2listS(n.Props["attributes"].([]interface{})),
+-					})
+-				}
+-			}
+-
+-			// Convert relationship to types.Relation
+ 			relData := rel.(neo4j.Relationship)
+-			graphData.Relation = append(graphData.Relation, &types.GraphRelation{
+-				Node1: nodeData.Props["name"].(string),
+-				Node2: targetNodeData.Props["name"].(string),
+-				Type:  relData.Type,
++			rows = append(rows, graphRow{
++				seed:        toGraphNode(nodeData),
++				neighbour:   toGraphNode(targetNode.(neo4j.Node)),
++				relType:     relData.Type,
++				seedIsStart: relData.StartElementId == nodeData.ElementId,
++				evidence:    listI2listS(evidence.([]interface{})),
+ 			})
+ 		}
++		graphData := mergeGraphRows(rows, nodes)
+ 		// Make truncation visible. A silent cap reads as "the graph has no more
+ 		// matches" when in fact candidates were dropped.
+-		if len(graphData.Relation) >= graphSearchMaxRows {
++		if len(rows) >= graphSearchMaxRows {
+ 			logger.Warnf(ctx,
+ 				"graph search hit the row cap: %d nodes / %d relations returned "+
+ 					"(seed cap %d, row cap %d) — results are truncated; "+
+@@ -269,6 +258,7 @@ func (n *Neo4jRepository) SearchNode(
+ //     neighbourhoods of the highest-ranked seeds rather than an arbitrary
+ //     subset of the rows.
+ func graphSearchCypher(labelExpr string, nodes []string) (string, map[string]interface{}) {
++	// pair_rank: nodes are stored per document, so one entity's chapters alone can fill the row cap
+ 	query := `
+ 		MATCH (n:` + labelExpr + `)
+ 		WHERE ANY(nodeText IN $nodes WHERE n.name CONTAINS nodeText)
+@@ -280,10 +270,11 @@ func graphSearchCypher(labelExpr string, nodes []string) (string, map[string]int
+ 		ORDER BY seed_rank, name_len, name
+ 		LIMIT $maxSeedNodes
+ 		MATCH (n)-[r]-(m:` + labelExpr + `)
+-		WITH n, r, m, seed_rank, name_len, name
+-		ORDER BY seed_rank, name_len, name
++		WITH n, r, m, seed_rank, name_len, name,
++		     CASE WHEN ANY(nodeText IN $nodes WHERE m.name CONTAINS nodeText) THEN 0 ELSE 1 END AS pair_rank
++		ORDER BY pair_rank, seed_rank, name_len, name
+ 		LIMIT $maxRows
+-		RETURN n, r, m
++		RETURN n, r, m, [c IN coalesce(n.chunks, []) WHERE c IN coalesce(m.chunks, [])] AS evidence
+ 	`
+ 	params := map[string]interface{}{
+ 		"nodes":        nodes,
+@@ -293,6 +284,85 @@ func graphSearchCypher(labelExpr string, nodes []string) (string, map[string]int
+ 	return query, params
+ }
+ 
++// graphRow is one (seed, relation, neighbour) row of the graph search.
++type graphRow struct {
++	seed, neighbour types.GraphNode
++	relType         string
++	seedIsStart     bool
++	evidence        []string
++}
++
++func toGraphNode(n neo4j.Node) types.GraphNode {
++	return types.GraphNode{
++		Name:       n.Props["name"].(string),
++		Chunks:     listI2listS(n.Props["chunks"].([]interface{})),
++		Attributes: listI2listS(n.Props["attributes"].([]interface{})),
++	}
++}
++
++// mergeGraphRows merges per-document copies; relations linking two queried entities go first, then those more rows state
++func mergeGraphRows(rows []graphRow, entities []string) *types.GraphData {
++	graph := &types.GraphData{}
++	type member struct {
++		list  *[]string
++		value string
++	}
++	inList := map[member]bool{}
++	// a map, not slices.Contains: each row repeats its seed's chunks
++	union := func(list *[]string, values []string) {
++		for _, v := range values {
++			if m := (member{list, v}); !inList[m] {
++				inList[m] = true
++				*list = append(*list, v)
++			}
++		}
++	}
++	nodes := map[string]*types.GraphNode{}
++	addNode := func(n types.GraphNode) {
++		merged, ok := nodes[n.Name]
++		if !ok {
++			merged = &types.GraphNode{Name: n.Name}
++			nodes[n.Name] = merged
++			graph.Node = append(graph.Node, merged)
++		}
++		union(&merged.Chunks, n.Chunks)
++		union(&merged.Attributes, n.Attributes)
++	}
++	type relKey struct{ start, relType, end string }
++	relations := map[relKey]*types.GraphRelation{}
++	rowCount := map[*types.GraphRelation]int{}
++	for _, row := range rows {
++		addNode(row.seed)
++		addNode(row.neighbour)
++		start, end := row.seed.Name, row.neighbour.Name
++		if !row.seedIsStart {
++			start, end = end, start
++		}
++		key := relKey{start, row.relType, end}
++		rel, ok := relations[key]
++		if !ok {
++			rel = &types.GraphRelation{Node1: start, Node2: end, Type: row.relType}
++			relations[key] = rel
++			graph.Relation = append(graph.Relation, rel)
++		}
++		union(&rel.Chunks, row.evidence)
++		rowCount[rel]++
++	}
++	queried := func(name string) bool {
++		return slices.ContainsFunc(entities, func(e string) bool { return strings.Contains(name, e) })
++	}
++	pairRank := func(r *types.GraphRelation) int {
++		if queried(r.Node1) && queried(r.Node2) {
++			return 0
++		}
++		return 1
++	}
++	slices.SortStableFunc(graph.Relation, func(a, b *types.GraphRelation) int {
++		return cmp.Or(cmp.Compare(pairRank(a), pairRank(b)), cmp.Compare(rowCount[b], rowCount[a]))
++	})
++	return graph
++}
++
+ func listI2listS(list []any) []string {
+ 	result := make([]string, len(list))
+ 	for i, v := range list {
+diff --git a/internal/application/repository/retriever/neo4j/repository_test.go b/internal/application/repository/retriever/neo4j/repository_test.go
+index 829490e8..eea50f31 100644
+--- a/internal/application/repository/retriever/neo4j/repository_test.go
++++ b/internal/application/repository/retriever/neo4j/repository_test.go
+@@ -1,8 +1,11 @@
+ package neo4j
+ 
+ import (
++	"reflect"
+ 	"strings"
+ 	"testing"
++
++	"github.com/Tencent/WeKnora/internal/types"
+ )
+ 
+ // TestGraphSearchCypherBoundsAndOrders pins the three review points on #3550:
+@@ -18,6 +21,7 @@ func TestGraphSearchCypherBoundsAndOrders(t *testing.T) {
+ 		"ORDER BY seed_rank, name_len, name",
+ 		"LIMIT $maxSeedNodes",
+ 		"LIMIT $maxRows",
++		"[c IN coalesce(n.chunks, []) WHERE c IN coalesce(m.chunks, [])] AS evidence",
+ 	} {
+ 		if !strings.Contains(query, want) {
+ 			t.Errorf("query is missing %q:\n%s", want, query)
+@@ -26,8 +30,12 @@ func TestGraphSearchCypherBoundsAndOrders(t *testing.T) {
+ 
+ 	// The ordering key has to reach both caps: a row LIMIT without it keeps an
+ 	// arbitrary subset of the rows.
+-	if got := strings.Count(query, "ORDER BY seed_rank, name_len, name"); got != 2 {
+-		t.Errorf("ORDER BY applied %d time(s), want 2 (seed cap and row cap):\n%s", got, query)
++	if got := strings.Count(query, "ORDER BY seed_rank, name_len, name"); got != 1 {
++		t.Errorf("seed ORDER BY applied %d time(s), want 1 (seed cap):\n%s", got, query)
++	}
++	// rows linking two queried entities go first so one entity's many chapters cannot crowd them out
++	if got := strings.Count(query, "ORDER BY pair_rank, seed_rank, name_len, name"); got != 1 {
++		t.Errorf("row ORDER BY applied %d time(s), want 1 (row cap):\n%s", got, query)
+ 	}
+ 	if strings.Index(query, "LIMIT $maxSeedNodes") > strings.Index(query, "LIMIT $maxRows") {
+ 		t.Errorf("the seed cap must be applied before the row cap:\n%s", query)
+@@ -56,3 +64,48 @@ func TestGraphSearchCypherBoundsAndOrders(t *testing.T) {
+ 		t.Errorf("label expression not applied to both matches:\n%s", query)
+ 	}
+ }
++
++// nodes are stored per document, so the search merges one name's chapters into one node and relation
++func TestMergeGraphRowsAcrossDocuments(t *testing.T) {
++	node := func(name string, chunks ...string) types.GraphNode {
++		return types.GraphNode{Name: name, Chunks: chunks}
++	}
++	rows := []graphRow{
++		// chapter 1
++		{seed: node("萧瑟", "c1", "c2"), neighbour: node("永安王", "c1"), relType: "别称", seedIsStart: true, evidence: []string{"c1"}},
++		{seed: node("萧瑟", "c1", "c2"), neighbour: node("雷无桀", "c2"), relType: "朋友", seedIsStart: true, evidence: []string{"c2"}},
++		// chapter 2: the alias again, plus a relation that points at the seed
++		{seed: node("萧瑟", "c7", "c8"), neighbour: node("永安王", "c7"), relType: "别称", seedIsStart: true, evidence: []string{"c7"}},
++		{seed: node("萧瑟", "c7", "c8"), neighbour: node("明德帝", "c8"), relType: "父亲", seedIsStart: false, evidence: []string{"c8"}},
++	}
++
++	graph := mergeGraphRows(rows, []string{"萧瑟", "雷无桀"})
++
++	var xiaoSe *types.GraphNode
++	for _, n := range graph.Node {
++		if n.Name == "萧瑟" {
++			if xiaoSe != nil {
++				t.Fatalf("萧瑟 returned twice: %+v", graph.Node)
++			}
++			xiaoSe = n
++		}
++	}
++	if xiaoSe == nil || !reflect.DeepEqual(xiaoSe.Chunks, []string{"c1", "c2", "c7", "c8"}) {
++		t.Errorf("merged 萧瑟 = %+v, want chunks of both chapters", xiaoSe)
++	}
++
++	// a link between two queried entities first, then relations more chapters state
++	want := []types.GraphRelation{
++		{Node1: "萧瑟", Node2: "雷无桀", Type: "朋友", Chunks: []string{"c2"}},
++		{Node1: "萧瑟", Node2: "永安王", Type: "别称", Chunks: []string{"c1", "c7"}},
++		{Node1: "明德帝", Node2: "萧瑟", Type: "父亲", Chunks: []string{"c8"}},
++	}
++	if len(graph.Relation) != len(want) {
++		t.Fatalf("relations = %+v, want %+v", graph.Relation, want)
++	}
++	for i, w := range want {
++		if !reflect.DeepEqual(*graph.Relation[i], w) {
++			t.Errorf("relation %d = %+v, want %+v", i, *graph.Relation[i], w)
++		}
++	}
++}
+diff --git a/internal/application/service/chat_pipeline/search_entity.go b/internal/application/service/chat_pipeline/search_entity.go
+index 25cd9867..0660e369 100644
+--- a/internal/application/service/chat_pipeline/search_entity.go
++++ b/internal/application/service/chat_pipeline/search_entity.go
+@@ -2,6 +2,7 @@ package chatpipeline
+ 
+ import (
+ 	"context"
++	"slices"
+ 	"sync"
+ 
+ 	"github.com/Tencent/WeKnora/internal/logger"
+@@ -184,6 +185,15 @@ func (p *PluginSearchEntity) OnEvent(ctx context.Context,
+ 		}
+ 		entityResults = append(entityResults, chunk2SearchResult(chunk, knowledge))
+ 	}
++	// the chunk store returns rows in any order and FilterTopK sorts by score, so the graph order lives in a score below any retrieval score
++	rank := make(map[string]int, len(chunkIDs))
++	for i, id := range chunkIDs {
++		rank[id] = i
++	}
++	slices.SortFunc(entityResults, func(a, b *types.SearchResult) int { return rank[a.ID] - rank[b.ID] })
++	for i, r := range entityResults {
++		r.Score = float64(len(entityResults)-i) * 1e-9
++	}
+ 	searchutil.EnrichSearchResultsImageInfoOnly(ctx, p.chunkRepo, entityResults)
+ 	chatManage.SearchResult = append(chatManage.SearchResult, entityResults...)
+ 	// remove duplicate results
+@@ -213,6 +223,17 @@ func filterSeenChunk(ctx context.Context, graph *types.GraphData, searchResult [
+ 	logger.Infof(ctx, "filterSeenChunk: seen count: %d", len(seen))
+ 
+ 	chunkIDs := []string{}
++	// a relation's evidence states it, while a node chunk may only mention the entity
++	for _, rel := range graph.Relation {
++		if len(chunkIDs) >= maxEntityChunks {
++			break
++		}
++		if len(rel.Chunks) == 0 || slices.ContainsFunc(rel.Chunks, func(id string) bool { return seen[id] }) {
++			continue
++		}
++		seen[rel.Chunks[0]] = true
++		chunkIDs = append(chunkIDs, rel.Chunks[0])
++	}
+ 	for _, node := range graph.Node {
+ 		for _, chunkID := range node.Chunks {
+ 			// Every chunk of every matched node was fetched and passed on;
+diff --git a/internal/types/extract_graph.go b/internal/types/extract_graph.go
+index 019c8832..372f86b5 100644
+--- a/internal/types/extract_graph.go
++++ b/internal/types/extract_graph.go
+@@ -26,6 +26,8 @@ type GraphRelation struct {
+ 	Node1 string `json:"node1,omitempty"`
+ 	Node2 string `json:"node2,omitempty"`
+ 	Type  string `json:"type,omitempty"`
++	// set by graph search only: the chunks both ends were extracted from
++	Chunks []string `json:"chunks,omitempty"`
+ }
+ 
+ type GraphData struct {

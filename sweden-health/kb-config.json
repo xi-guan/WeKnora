@@ -1,0 +1,12 @@
+{
+  "name": "Svensk vård (vårdpersonal)",
+  "description": "Round 1: lagar, föreskrifter, 1177 för vårdpersonal, Folkhälsomyndigheten, SmPC. Se sweden-health/SOURCES.md",
+  "config": {
+    "chunking_config": {
+      "strategy": "auto",
+      "chunk_size": 1200,
+      "chunk_overlap": 150,
+      "separators": ["\n\n", "\n", ". "]
+    }
+  }
+}

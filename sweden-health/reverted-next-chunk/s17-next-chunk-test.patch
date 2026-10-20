@@ -1,0 +1,62 @@
+diff --git a/internal/agent/tools/search_knowledge_test.go b/internal/agent/tools/search_knowledge_test.go
+index fd40d03a..7e54de0d 100644
+--- a/internal/agent/tools/search_knowledge_test.go
++++ b/internal/agent/tools/search_knowledge_test.go
+@@ -365,3 +365,57 @@ func TestDeduplicateResultsKeepsSiblingsImagesAndBestScore(t *testing.T) {
+ 		t.Fatalf("dedup = %v (first %s)", got, out[0].ID)
+ 	}
+ }
++
++// a hit cut at a chunk boundary can stop right before its answer: "一个穿黑色羽衣的人" with the name in the next chunk
++func TestAddFollowingChunksShowsTheNextChunkOfEachHit(t *testing.T) {
++	repo := &readDocChunkRepo{}
++	for i := 0; i < 6; i++ {
++		repo.ordered = append(repo.ordered, &types.Chunk{
++			ID: fmt.Sprintf("chunk-%d", i), KnowledgeID: "doc-1", KnowledgeBaseID: "kb-1", ChunkIndex: i,
++			ChunkType: types.ChunkTypeText, IsEnabled: true, Content: fmt.Sprintf("%d%s", i, strings.Repeat("内容", 500)),
++		})
++	}
++	tool := &SearchKnowledgeTool{
++		chunkService:  &readDocChunkService{repo: repo},
++		searchTargets: types.SearchTargets{{KnowledgeBaseID: "kb-1", TenantID: 7}},
++	}
++	hit := func(i int, score float64) *searchResultWithMeta {
++		c := repo.ordered[i]
++		return &searchResultWithMeta{SearchResult: &types.SearchResult{
++			ID: c.ID, KnowledgeID: c.KnowledgeID, ChunkIndex: i, ChunkType: string(c.ChunkType),
++			Content: c.Content, Score: score, KnowledgeTitle: "卷4-07",
++		}, KnowledgeBaseID: "kb-1"}
++	}
++	// chunk-1's next chunk is the hit chunk-2, so it is not shown twice
++	hits := []*searchResultWithMeta{hit(1, 0.9), hit(2, 0.8), hit(4, 0.7)}
++	ids := func(res *types.ToolResult) (out []string) {
++		for _, row := range res.Data["results"].([]map[string]interface{}) {
++			id := row["chunk_id"].(string)
++			if row["role"] == "context_after" {
++				id += "+"
++			}
++			out = append(out, id)
++		}
++		return out
++	}
++
++	ctx := WithOutputBudget(context.Background(), 20000)
++	res, _ := tool.formatWithinBudget(ctx, hits, []string{"kb-1"}, "q", SearchModeHybrid)
++	res = tool.addFollowingChunks(ctx, hits, []string{"kb-1"}, "q", SearchModeHybrid, res)
++	if got := strings.Join(ids(res), " "); got != "chunk-1 chunk-2 chunk-3+ chunk-4 chunk-5+" {
++		t.Fatalf("rows = %s", got)
++	}
++	if !strings.Contains(res.Output, "3"+strings.Repeat("内容", 500)) {
++		t.Fatal("the next chunk's text is not in the output")
++	}
++
++	// the budget holds the hits and one next chunk: hits are never dropped for it, the best hit's comes first
++	oneMore := []*searchResultWithMeta{hits[0], hits[1], tool.followingChunk(ctx, hits[1]), hits[2]}
++	size := utf8.RuneCountInString(tool.formatOutput(ctx, oneMore, []string{"kb-1"}, "q", SearchModeHybrid).Output)
++	ctx = WithOutputBudget(context.Background(), size*5/4+5)
++	res, omitted := tool.formatWithinBudget(ctx, hits, []string{"kb-1"}, "q", SearchModeHybrid)
++	res = tool.addFollowingChunks(ctx, hits, []string{"kb-1"}, "q", SearchModeHybrid, res)
++	if got := strings.Join(ids(res), " "); omitted != 0 || got != "chunk-1 chunk-2 chunk-3+ chunk-4" {
++		t.Fatalf("rows = %s, omitted %d", got, omitted)
++	}
++}

@@ -1,0 +1,218 @@
+# what fetch.py downloads; terms and status per source live in SOURCES.md
+# extract: main = trafilatura main-content, full = whole page (keeps headings trafilatura drops), pdf = store as-is
+
+user_agent: "WeKnora-sweden-health/0.1 (local non-commercial test)"
+# seconds between requests to the same host; robots.txt crawl-delay wins when larger
+min_interval: 1.0
+
+sources:
+  - id: riksdagen-sfs
+    kind: urls
+    extract: full
+    urls:
+      - https://data.riksdagen.se/dokument/sfs-2017-30.html    # hälso- och sjukvårdslag
+      - https://data.riksdagen.se/dokument/sfs-2014-821.html   # patientlag
+      - https://data.riksdagen.se/dokument/sfs-2010-659.html   # patientsäkerhetslag
+      - https://data.riksdagen.se/dokument/sfs-2008-355.html   # patientdatalag
+      - https://data.riksdagen.se/dokument/sfs-2015-315.html   # läkemedelslag
+      - https://data.riksdagen.se/dokument/sfs-2004-168.html   # smittskyddslag
+      - https://data.riksdagen.se/dokument/sfs-1991-1128.html  # lag om psykiatrisk tvångsvård
+      - https://data.riksdagen.se/dokument/sfs-2002-160.html   # lag om läkemedelsförmåner
+      - https://data.riksdagen.se/dokument/sfs-2017-612.html   # lag om samverkan vid utskrivning
+
+  - id: socialstyrelsen-foreskrifter
+    kind: index
+    extract: main
+    index: https://www.socialstyrelsen.se/kunskapsstod-och-regler/regler-och-riktlinjer/foreskrifter-och-allmanna-rad/konsoliderade-foreskrifter/
+    include: '^https://www\.socialstyrelsen\.se/kunskapsstod-och-regler/regler-och-riktlinjer/foreskrifter-och-allmanna-rad/konsoliderade-foreskrifter/[^/]+/$'
+
+  - id: vardpersonal-1177
+    kind: sitemap
+    extract: main
+    sitemap: https://vardpersonal.1177.se/sitemap.xml
+    include: '^https://vardpersonal\.1177\.se/kunskapsstod/(kliniska-kunskapsstod|vardforlopp)/[^/]+/$'
+
+  - id: folkhalsomyndigheten
+    kind: sitemap
+    extract: main
+    sitemap: https://www.folkhalsomyndigheten.se/sitemap.xml
+    # annual statistics reports are surveillance data, not guidance
+    include: '^https://www\.folkhalsomyndigheten\.se/vara-amnesomraden/(vaccinationer|smittsamma-sjukdomar/smittsam-sjukdom)/(?!.*arsrapporter)'
+
+  # one Swedish SmPC per substance, newest approval wins; a substance matches the
+  # first word of the product name, or any listed brand name
+  - id: lakemedelsverket-smpc
+    kind: lv-index
+    extract: pdf
+    index: https://docetp.mpa.se/LMF/Reports/Lakemedelsfakta%20produktdokument-1.1.xml
+    substances:
+      # pain, inflammation
+      - paracetamol: [Alvedon, Panodil]
+      - ibuprofen: [Ipren, Brufen]
+      - naproxen
+      - diklofenak: [Voltaren]
+      - acetylsalicylsyra: [Trombyl]
+      - tramadol
+      - oxikodon: [OxyNorm, OxyContin]
+      - morfin: [Dolcontin]
+      - buprenorfin: [Norspan]
+      - kodein: [Citodon]
+      # gastro
+      - omeprazol
+      - esomeprazol: [Nexium]
+      - pantoprazol
+      - loperamid: [Imodium]
+      - makrogol: [Movicol, Forlax]
+      - laktulos: [Duphalac]
+      - natriumpikosulfat: [Laxoberal, Cilaxoral]
+      - metoklopramid: [Primperan]
+      - ondansetron
+      - mesalazin: [Pentasa, Asacol]
+      # diabetes, endocrine
+      - metformin
+      - sitagliptin: [Januvia]
+      - empagliflozin: [Jardiance]
+      - dapagliflozin: [Forxiga]
+      - liraglutid: [Victoza]
+      - semaglutid: [Ozempic, Rybelsus]
+      - glimepirid
+      - insulin glargin: [Lantus, Abasaglar, Toujeo]
+      - insulin aspart: [NovoRapid, Fiasp]
+      - insulin degludek: [Tresiba]
+      - levotyroxin: [Levaxin, Euthyrox]
+      - tiamazol: [Thacapzol]
+      - prednisolon
+      - hydrokortison
+      - betametason: [Betapred]
+      # cardiovascular
+      - atorvastatin
+      - simvastatin
+      - rosuvastatin
+      - ezetimib
+      - amlodipin
+      - felodipin
+      - enalapril
+      - ramipril
+      - losartan
+      - kandesartan: [Atacand]
+      - metoprolol: [Seloken]
+      - bisoprolol
+      - propranolol
+      - karvedilol
+      - hydroklortiazid
+      - furosemid
+      - spironolakton: [Spirix, Aldactone]
+      - eplerenon
+      - sakubitril: [Entresto]
+      - digoxin
+      - amiodaron: [Cordarone]
+      - isosorbidmononitrat: [Imdur]
+      - glyceryltrinitrat: [Nitrolingual, Glytrin]
+      # antithrombotics
+      - warfarin: [Waran]
+      - apixaban: [Eliquis]
+      - rivaroxaban: [Xarelto]
+      - dabigatran: [Pradaxa]
+      - edoxaban: [Lixiana]
+      - klopidogrel
+      - tikagrelor: [Brilique]
+      - enoxaparin: [Klexane]
+      - dalteparin: [Fragmin]
+      # anti-infectives
+      - amoxicillin: [Amimox]
+      - fenoximetylpenicillin: [Kåvepenin, Tikacillin]
+      - flukloxacillin: [Heracillin]
+      - cefalexin
+      - cefadroxil
+      - doxycyklin
+      - klaritromycin
+      - azitromycin
+      - erytromycin: [Ery-Max]
+      - nitrofurantoin: [Furadantin]
+      - pivmecillinam: [Selexid]
+      - trimetoprim
+      - ciprofloxacin
+      - klindamycin: [Dalacin]
+      - metronidazol
+      - sulfametoxazol: [Eusaprim, Bactrim]
+      - vankomycin
+      - piperacillin
+      - meropenem
+      - cefotaxim
+      - bensylpenicillin
+      - gentamicin
+      - aciklovir
+      - valaciklovir: [Valtrex]
+      - oseltamivir: [Tamiflu]
+      - flukonazol
+      - terbinafin: [Lamisil]
+      # respiratory, allergy
+      - salbutamol: [Ventoline, Airomir, Buventol]
+      - terbutalin: [Bricanyl]
+      - formoterol: [Oxis]
+      - salmeterol
+      - budesonid: [Pulmicort, Symbicort, Rhinocort]
+      - flutikason: [Flutide, Seretide]
+      - tiotropium: [Spiriva]
+      - montelukast
+      - ipratropium: [Atrovent]
+      - cetirizin
+      - loratadin
+      - desloratadin: [Aerius]
+      - mometason: [Nasonex]
+      # psychiatry, neurology
+      - sertralin
+      - escitalopram
+      - citalopram
+      - fluoxetin
+      - venlafaxin
+      - duloxetin
+      - mirtazapin
+      - bupropion
+      - amitriptylin
+      - litium: [Lithionit]
+      - lamotrigin
+      - valproinsyra: [Ergenyl, Absenor]
+      - karbamazepin: [Tegretol]
+      - levetiracetam
+      - gabapentin
+      - pregabalin: [Lyrica]
+      - kvetiapin: [Quetiapin, Seroquel]
+      - olanzapin
+      - risperidon
+      - aripiprazol
+      - haloperidol: [Haldol]
+      - klozapin: [Leponex]
+      - zopiklon: [Imovane]
+      - zolpidem
+      - propiomazin: [Propavan]
+      - melatonin
+      - oxazepam: [Sobril]
+      - diazepam: [Stesolid]
+      - hydroxizin: [Atarax]
+      - metylfenidat: [Concerta, Medikinet, Ritalin]
+      - lisdexamfetamin: [Elvanse]
+      - donepezil
+      - memantin: [Ebixa]
+      - levodopa: [Madopark, Sinemet]
+      # bone, blood, misc
+      - alendronsyra: [Alendronat]
+      - denosumab: [Prolia]
+      - kolekalciferol: [Divisun, Detremin]
+      - järn: [Duroferon, Niferex]
+      - folsyra: [Folacin]
+      - cyanokobalamin: [Behepan, Betolvex]
+      - allopurinol
+      - kolkicin
+      - metotrexat
+      - hydroxiklorokin: [Plaquenil]
+      - finasterid
+      - tamsulosin
+      - mirabegron: [Betmiga]
+      - solifenacin
+      - sildenafil
+      - estradiol
+      - levonorgestrel
+      - adrenalin: [EpiPen, Jext, Emerade]
+      - naloxon: [Nyxoid]
+      - glukagon: [GlucaGen, Baqsimi]
