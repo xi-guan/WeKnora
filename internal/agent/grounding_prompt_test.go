@@ -70,6 +70,7 @@ func TestGroundingUsesRegistryInsteadOfConfiguration(t *testing.T) {
 			[]string{
 				"Available knowledge tools: search_knowledge, read_document",
 				"search them before answering a question about a topic, even one that reads like general knowledge",
+				"do not answer that part from background knowledge",
 			},
 			[]string{"wiki_search", "web_search is available"},
 		},
@@ -89,7 +90,10 @@ func TestGroundingUsesRegistryInsteadOfConfiguration(t *testing.T) {
 		},
 		{
 			"no tools", nil, false, nil,
-			[]string{"Available knowledge tools:", "web_search is available", "web_fetch is available"},
+			[]string{
+				"Available knowledge tools:", "web_search is available", "web_fetch is available",
+				"do not answer that part from background knowledge",
+			},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

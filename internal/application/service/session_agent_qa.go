@@ -350,6 +350,7 @@ func (s *sessionService) buildAgentConfig(
 		// anything else is a barrier that runs alone, in model order.
 		ParallelToolCalls: true,
 	}
+	agentConfig.EnableSearchPhrases = customAgent.Config.EnableSearchPhrases // outside the literal: gofmt realigns it whenever upstream adds a field
 	applyRequestReasoningEffort(req.ReasoningEffort, &agentConfig.Thinking, &agentConfig.ReasoningEffort)
 	// An unset MCP mode means "all" at runtime, but the share scope and the
 	// agent UI both present it as none. A shared run must not hand receivers

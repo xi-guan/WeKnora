@@ -54,4 +54,8 @@ func TestMatchAddsToContent(t *testing.T) {
 	if !matchAddsToContent("anything", "") {
 		t.Fatal("a snippet-only row keeps its snippet")
 	}
+	// search snippets have their line breaks collapsed (z008: 7,591 of 27,468 prompt chars)
+	if matchAddsToContent("... the engine. Then configure psionic ...", "Install the engine.\n\nThen configure psionic drive parameters.") {
+		t.Fatal("an excerpt across a line break adds nothing")
+	}
 }

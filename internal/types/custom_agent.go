@@ -206,6 +206,9 @@ type CustomAgentConfig struct {
 	// Whether to retain retrieval history across turns
 	RetainRetrievalHistory bool `yaml:"retain_retrieval_history" json:"retain_retrieval_history"`
 
+	// Whether the agent's first search also searches 2 to 3 phrases the model writes (default: false)
+	EnableSearchPhrases bool `yaml:"enable_search_phrases" json:"enable_search_phrases"`
+
 	// ===== Image Upload / Multimodal Settings =====
 	// Whether image upload is enabled for this agent (default: false)
 	ImageUploadEnabled bool `yaml:"image_upload_enabled" json:"image_upload_enabled"`

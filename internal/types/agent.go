@@ -141,6 +141,9 @@ type AgentConfig struct {
 	// Whether to retain retrieval history (like wiki_read_page results) across turns (default: false)
 	RetainRetrievalHistory bool `json:"retain_retrieval_history"`
 
+	// Whether the forced search also searches 2 to 3 phrases the model writes (default: false)
+	EnableSearchPhrases bool `json:"enable_search_phrases"`
+
 	// Skills configuration (Progressive Disclosure pattern)
 	SkillsEnabled bool     `json:"skills_enabled"` // Whether skills are enabled (default: false)
 	SkillDirs     []string `json:"skill_dirs"`     // Directories to search for skills

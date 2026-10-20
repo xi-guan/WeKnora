@@ -907,6 +907,17 @@
             </div>
           </div>
 
+          <!-- only the agent path's forced search reads it (internal/agent/forced_search.go) -->
+          <div v-if="isAgentMode && hasKnowledgeBase" class="setting-row">
+            <div class="setting-info">
+              <label>{{ $t('agent.editor.searchPhrases') }}</label>
+              <p class="desc">{{ $t('agentEditor.desc.searchPhrases') }}</p>
+            </div>
+            <div class="setting-control">
+              <t-switch v-model="formData.config.enable_search_phrases" />
+            </div>
+          </div>
+
           <!-- 问题改写（仅多轮对话开启且普通模式时显示） -->
           <div v-if="formData.config.multi_turn_enabled && !isAgentMode" class="setting-row">
             <div class="setting-info">
@@ -2860,6 +2871,7 @@ const defaultFormData = {
     multi_turn_enabled: false,
     history_turns: 5,
     retain_retrieval_history: false,
+    enable_search_phrases: false,
     // 长期记忆：默认跟随空间设置。写 true 与不写等价，只有 false 才会
     // 让这个智能体单独不读记忆。
     memory_enabled: true,

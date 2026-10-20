@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -161,6 +162,60 @@ func TestExecuteLoop_TruncatedAnswerDoesNotReAnswer(t *testing.T) {
 	assert.Equal(t, "1. First point. 2. Second point. 3. Third po", state.FinalAnswer)
 	assert.True(t, recorder.doneEvent(t).Truncated,
 		"a live-streamed answer only learns about the cap from the Done marker")
+}
+
+// q025 `20261012-190101`: the local model wrote " ..." until the cap and that was the whole answer
+func TestExecuteLoop_TruncatedDotsAreRetriedNotShown(t *testing.T) {
+	dots := mockResponse{chunks: []types.StreamResponse{{
+		ResponseType: types.ResponseTypeAnswer,
+		Content:      strings.Repeat("...\n\n", 200),
+		Done:         true,
+		FinishReason: "length",
+	}}}
+	answer := mockResponse{chunks: []types.StreamResponse{{Content: "Here is the answer.", Done: true}}}
+	mock := &mockChat{responses: []mockResponse{dots, answer}}
+	engine := newTestEngine(t, mock)
+	recorder := &truncationRecorder{}
+	recorder.attach(engine.eventBus)
+
+	state := &types.AgentState{}
+	_, err := engine.executeLoop(
+		context.Background(), state, "anything",
+		emptyMessages(), emptyTools(), "sess-1", "msg-1",
+	)
+
+	require.NoError(t, err)
+	assert.Equal(t, 2, mock.callCount, "a capped reply with no letters must be retried")
+	assert.Equal(t, "Here is the answer.", state.FinalAnswer)
+	for _, e := range recorder.snapshot() {
+		assert.NotContains(t, e.Content, "...", "the dots must never reach the client")
+	}
+}
+
+// when every retry loops on dots too, the guard that stops the turn must not show them either
+func TestExecuteLoop_TruncatedDotsEveryRoundEndOnTheFallback(t *testing.T) {
+	dots := mockResponse{chunks: []types.StreamResponse{{
+		ResponseType: types.ResponseTypeAnswer,
+		Content:      strings.Repeat("...\n\n", 200),
+		Done:         true,
+		FinishReason: "length",
+	}}}
+	rounds := make([]mockResponse, maxConsecutiveLengthRounds)
+	for i := range rounds {
+		rounds[i] = dots
+	}
+	mock := &mockChat{responses: rounds}
+	engine := newTestEngine(t, mock, func(cfg *types.AgentConfig) { cfg.MaxIterations = 30 })
+
+	state := &types.AgentState{}
+	_, err := engine.executeLoop(
+		context.Background(), state, "anything",
+		emptyMessages(), emptyTools(), "sess-1", "msg-1",
+	)
+
+	require.NoError(t, err)
+	assert.True(t, state.IsComplete)
+	assert.Equal(t, truncatedAnswerFallback, state.FinalAnswer)
 }
 
 // Truncation that keeps landing inside tool-call arguments is the one shape

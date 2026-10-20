@@ -560,6 +560,8 @@ func finalAnswerHistoryMessage(m *types.Message) *chat.Message {
 		"\n\n本轮生成的文件: ![", "\n\n该历史消息生成的文件: ![",
 		"\n\nFile generated this turn: ![", "\n\nFile generated in that historical turn: ![",
 	).Replace(finalContent)
+	// the quote-check footer is for the user; replayed, the model starts writing its own
+	finalContent, _, _ = strings.Cut(finalContent, agent.QuoteCheckHeading)
 	finalContent = strings.TrimSpace(finalContent)
 	if finalContent == "" {
 		return nil
@@ -619,10 +621,11 @@ const legacyFinalAnswerToolName = "final_answer"
 // fast-answer turn records for its own timeline (see
 // types.PipelineToolCallIDPrefix): the model never issued those, so replaying
 // them would attribute calls to it that it cannot answer for.
+// a check's calls go too: their step holds the draft the answer replaced, and replayed beside it the next turn copies it
 func filterNonTerminalToolCalls(calls []types.ToolCall) []types.ToolCall {
 	out := make([]types.ToolCall, 0, len(calls))
 	for _, tc := range calls {
-		if tc.Name == legacyFinalAnswerToolName || types.IsPipelineToolCallID(tc.ID) {
+		if tc.Name == legacyFinalAnswerToolName || types.IsPipelineToolCallID(tc.ID) || agent.IsCheckCall(tc.ID) {
 			continue
 		}
 		out = append(out, tc)

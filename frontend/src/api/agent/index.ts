@@ -126,6 +126,7 @@ export interface CustomAgentConfig {
   vector_threshold?: number;        // 向量召回阈值
   rerank_top_k?: number;            // 重排TopK
   rerank_threshold?: number;        // 重排阈值
+  enable_search_phrases?: boolean;  // smart reasoning: the first search also searches 2-3 phrases the model writes
 
   // ===== 高级设置（主要用于普通模式）=====
   enable_query_expansion?: boolean; // 是否启用查询扩展

@@ -305,7 +305,8 @@ func matchAddsToContent(match, content string) bool {
 	for _, marker := range []string{"...", "…"} {
 		excerpt = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(excerpt, marker), marker))
 	}
-	return excerpt != "" && !strings.Contains(content, excerpt)
+	// search snippets come with line breaks collapsed (tools.collapseWhitespace)
+	return excerpt != "" && !strings.Contains(strings.Join(strings.Fields(content), " "), strings.Join(strings.Fields(excerpt), " "))
 }
 
 // annotateGraphResult adds the graph relations and any per-knowledge-base

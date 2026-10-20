@@ -120,6 +120,19 @@ func TestBuildAssistantHistoryMessages_StripsThinkBlocks(t *testing.T) {
 	}
 }
 
+// TestBuildAssistantHistoryMessages_StripsQuoteCheckFooter: replayed, the
+// footer taught the model to write its own "all quotes verified" footer.
+func TestBuildAssistantHistoryMessages_StripsQuoteCheckFooter(t *testing.T) {
+	msg := &types.Message{
+		Role:    "assistant",
+		Content: "赵玉真为救李寒衣而死。\n\n> ⚠ 原文核对\n> - 本回答没有附任何原文引用, 内容无法核对。",
+	}
+	got := buildAssistantHistoryMessages(msg)
+	if assert.Len(t, got, 1) {
+		assert.Equal(t, "赵玉真为救李寒衣而死。", got[0].Content)
+	}
+}
+
 func TestAssistantHistoryScopesArtifactVersionsToHistoricalTurn(t *testing.T) {
 	for _, labels := range [][2]string{
 		{"本轮生成的文件", "该历史消息生成的文件"},
@@ -229,6 +242,31 @@ func TestBuildAssistantHistoryMessages_SkipsPipelineTimelineToolCalls(t *testing
 	assert.Equal(t, "assistant", got[0].Role)
 	assert.Equal(t, "你好！很高兴见到你。", got[0].Content)
 	assert.Empty(t, got[0].ToolCalls)
+}
+
+// a check step holds the draft the final answer replaced; replayed beside that answer, the next turn copied it (fb-ce9da709)
+func TestBuildAssistantHistoryMessages_SkipsCheckSteps(t *testing.T) {
+	final := "李长生与莫衣的武功情况如下: 莫衣位列冠绝榜首甲。"
+	search := func(id, query string) types.ToolCall {
+		return types.ToolCall{ID: id, Name: agenttools.ToolSearchKnowledge, Args: map[string]interface{}{"query": query},
+			Result: &types.ToolResult{Success: true, Output: "passages"}}
+	}
+	msg := &types.Message{
+		Role:    "assistant",
+		Content: final,
+		AgentSteps: types.AgentSteps{
+			{Iteration: 0, ToolCalls: []types.ToolCall{search("forced_search_0", "李长生 武功排名")}},
+			{Iteration: 1, Thought: final, ToolCalls: []types.ToolCall{
+				search("quote_check_0", "莫衣位列冠绝榜首甲。"), search("grounding_check_0", "莫衣位列冠绝榜首甲。"),
+			}},
+		},
+	}
+	got := buildAssistantHistoryMessages(msg)
+	require.Len(t, got, 3)
+	require.Len(t, got[0].ToolCalls, 1)
+	assert.Equal(t, "forced_search_0", got[0].ToolCalls[0].ID)
+	assert.Equal(t, "forced_search_0", got[1].ToolCallID)
+	assert.Equal(t, final, got[2].Content)
 }
 
 // TestBuildAssistantHistoryMessages_ToolFailureSurfacesAsError ensures a

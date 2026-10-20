@@ -340,6 +340,7 @@ type responseVerdict struct {
 	// before the loop-end steer drain: a pending inject continues the turn,
 	// and a premature Done tells the client the session is idle.
 	answerID string
+	held     bool // the answer streamed as a step; sendHeldAnswer sends it once the checks let it through
 }
 
 // isNaturalStopFinishReason reports whether a provider finish reason means the
@@ -425,7 +426,7 @@ func (e *AgentEngine) analyzeResponse(
 	if isNaturalStopFinishReason(response.FinishReason) && len(response.ToolCalls) == 0 {
 		// Strip <think>…</think> blocks that some models embed in content
 		// (DeepSeek, Qwen, etc.) before processing or displaying.
-		response.Content = agenttools.StripThinkBlocks(response.Content)
+		response.Content = dropEmptyQuotes(agenttools.StripThinkBlocks(response.Content))
 		logger.Infof(ctx, "[Agent][Round-%d] Agent finished naturally: answer=%d chars, duration=%dms",
 			iteration+1, len(response.Content), time.Since(roundStart).Milliseconds())
 		common.PipelineInfo(ctx, "Agent", "round_final_answer", map[string]interface{}{
@@ -440,7 +441,7 @@ func (e *AgentEngine) analyzeResponse(
 		// "the answer is finished" and would finalize (or cancel) while the
 		// retry is still running (#2906). When retries are exhausted the
 		// caller emits the fallback as the sole terminal answer.
-		if response.Content == "" {
+		if letterCount(response.Content) == 0 { // asked to quote in 「」, the local model sometimes stops after a bare 「」
 			return responseVerdict{
 				isDone:       true,
 				finalAnswer:  "",
@@ -465,7 +466,7 @@ func (e *AgentEngine) analyzeResponse(
 			answerID = response.AnswerEventID
 		} else {
 			answerID = generateEventID("answer")
-			if response.Content != "" {
+			if response.Content != "" && !e.holdAnswer {
 				e.eventBus.Emit(ctx, event.Event{
 					ID:        answerID,
 					Type:      event.EventAgentFinalAnswer,
@@ -487,6 +488,7 @@ func (e *AgentEngine) analyzeResponse(
 			emptyContent: false,
 			step:         step,
 			answerID:     answerID,
+			held:         e.holdAnswer,
 		}
 	}
 
@@ -514,7 +516,7 @@ func (e *AgentEngine) analyzeResponse(
 		// Nothing was produced but reasoning: there is no partial answer to
 		// hand over, so use the existing empty-content path, which nudges and
 		// retries a bounded number of times before falling back.
-		if strings.TrimSpace(response.Content) == "" {
+		if letterCount(response.Content) == 0 { // q025: the local model can write " ..." until the cap
 			logger.Warnf(ctx, "[Agent][Round-%d] Completion cap reached with no answer text (finish=%s); "+
 				"deferring to the empty-content retry", round, response.FinishReason)
 			return responseVerdict{isDone: true, finalAnswer: "", emptyContent: true, step: step}

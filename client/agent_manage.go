@@ -94,6 +94,7 @@ type AgentConfig struct {
 	KnowledgeBases              []string                  `json:"knowledge_bases"`
 	RetrieveKBOnlyWhenMentioned bool                      `json:"retrieve_kb_only_when_mentioned"`
 	RetainRetrievalHistory      bool                      `json:"retain_retrieval_history"`
+	EnableSearchPhrases         bool                      `json:"enable_search_phrases"`
 	ImageUploadEnabled          bool                      `json:"image_upload_enabled"`
 	VLMModelID                  string                    `json:"vlm_model_id"`
 	AudioUploadEnabled          bool                      `json:"audio_upload_enabled"`

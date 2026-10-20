@@ -74,6 +74,7 @@ type AgentEngine struct {
 	// cannot be compared with that one for calibration.
 	contextRewrites int
 	modelContext    *modelcontext.Registry // single request-local boundary for every model handle
+	forkTurn
 	// steerSink, when set, lets users append messages into the running turn.
 	// Drained at every round boundary; nil disables mid-run injection.
 	steerSink         types.SteerSink
@@ -124,6 +125,7 @@ func NewAgentEngine(
 		tokenEstimator:       tokenEst,
 		rawEstimator:         tokenEst.Unscaled(),
 		modelContext:         modelcontext.NewRegistry(config.CitationsEnabled()),
+		forkTurn:             forkTurn{groundingModel: groundingModelFromEnv()},
 	}
 
 	engine.compactor = compaction.New(chatModel, tokenEst, compaction.Settings{
@@ -397,6 +399,8 @@ func (e *AgentEngine) Execute(
 		"tools":      toolListStr,
 	})
 
+	messages = e.runForcedSearch(ctx, state, messages, query, llmContext, sessionID, messageID)
+
 	_, err := e.executeLoop(ctx, state, query, messages, tools, sessionID, messageID)
 	if err != nil {
 		logger.Errorf(ctx, "[Agent] Execution failed: %v", err)
@@ -485,6 +489,7 @@ func (e *AgentEngine) withinIterationBudget(round int) bool {
 // spinning without ever finishing: empty answers, the same answer repeated,
 // and rounds cut off at the completion-token cap.
 type loopGuards struct {
+	forkGuards
 	// emptyRetries counts nudges sent after a stop with no content.
 	emptyRetries int
 	// consecutiveSameContent counts plain rounds that repeated the previous
@@ -544,7 +549,7 @@ func (e *AgentEngine) finishStalledTurn(
 	if response.AnswerStreamed && answer != "" {
 		answerID = response.AnswerEventID
 	}
-	if strings.TrimSpace(answer) == "" {
+	if letterCount(answer) == 0 { // three capped rounds of " ..." end here
 		answer = stalledAnswerFallback
 		if truncated {
 			answer = truncatedAnswerFallback
@@ -775,6 +780,7 @@ func (e *AgentEngine) runReActIteration(
 	// updated (the injected text counts as new delta tokens for the next
 	// call), so the very next LLM call sees the user's addition.
 	e.drainSteerMessages(ctx, state, messagesPtr, sessionID, assistantMessageID)
+	e.endToolsNearBudget(state, guards, messagesPtr)
 
 	logger.Infof(ctx, "[Agent][Round-%d/%s] Starting: %d messages, %d tools, est_tokens=%d",
 		round, e.maxIterationsDisplay(), len(*messagesPtr), len(tools), currentTokens)
@@ -788,6 +794,7 @@ func (e *AgentEngine) runReActIteration(
 	})
 
 	// 1. Think: Call LLM with function calling (includes retry + graceful degradation)
+	e.holdAnswer = e.answerMayBeChecked(state, guards)
 	e.lastSentMsgCount = len(*messagesPtr)
 	resp, err := e.callLLMWithRetry(ctx, messagesPtr, tools, state, query, state.CurrentRound, sessionID)
 	if err != nil {
@@ -820,6 +827,7 @@ func (e *AgentEngine) runReActIteration(
 		}
 	}
 	response = resp
+	e.dropCallsPastBudget(ctx, round, response)
 	e.logContextDrift(ctx, round, currentTokens, response.Usage)
 	// Calibration needs only a prompt count; some providers report no total.
 	e.calibrateEstimator(ctx, round, *messagesPtr, tools, response.Usage, state)
@@ -1009,8 +1017,12 @@ func (e *AgentEngine) runReActIteration(
 					}
 					return iterOutcomeNext, nil
 				}
+				if e.runAnswerChecks(ctx, state, messagesPtr, &verdict, guards, query, nextRound, sessionID, assistantMessageID) {
+					return iterOutcomeNext, nil
+				}
 			}
 		}
+		e.releaseCheckedAnswer(ctx, sessionID, &verdict, *messagesPtr)
 		state.FinalAnswer = verdict.finalAnswer
 		state.IsComplete = true
 		state.RoundSteps = append(state.RoundSteps, verdict.step)

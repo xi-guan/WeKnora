@@ -101,6 +101,8 @@ export function thinkingEqualsAnswer(thinking: string, answer: string): boolean 
   const maxLen = Math.max(a.length, b.length);
   // Require at least ~80 chars of signal to avoid matching trivial prefixes.
   if (maxLen < 80) return false;
+  // a held draft the checks let through comes back as the answer with the check note appended
+  if (a.length >= 80 && b.startsWith(a)) return true;
 
   const lenDelta = Math.abs(a.length - b.length);
   if (lenDelta > maxLen * 0.02) return false;

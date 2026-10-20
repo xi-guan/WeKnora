@@ -272,6 +272,7 @@ func (e *AgentEngine) streamThinkingToEventBus(
 		Temperature:         e.config.Temperature,
 		MaxCompletionTokens: budget,
 		Tools:               tools,
+		ToolChoice:          e.toolChoice,
 		Thinking:            e.config.Thinking,
 		ReasoningEffort:     chat.SanitizeReasoningEffort(ctx, e.config.ReasoningEffort, "agent config"),
 		ParallelToolCalls:   &parallelToolCalls,
@@ -297,6 +298,8 @@ func (e *AgentEngine) streamThinkingToEventBus(
 	splitter := agenttools.NewThinkStreamSplitter()
 	thinkingOpen := false
 	answerStreamed := false
+	draftStreamed := false // text of a held answer already went out as a step
+	heldLead := ""         // punctuation before the first letter; a bare 「」 is retried as empty, so it must not show first
 
 	emitThought := func(content string, done bool) {
 		if content == "" && !done {
@@ -334,7 +337,17 @@ func (e *AgentEngine) streamThinkingToEventBus(
 		// spurious empty "answer" events interleaved with tool_call events.
 		// Once genuine answer text has streamed (answerStreamed), preserve all
 		// whitespace so the answer's own formatting stays intact.
-		if !answerStreamed && strings.TrimSpace(content) == "" {
+		if !answerStreamed && !draftStreamed && heldLead == "" && strings.TrimSpace(content) == "" {
+			return
+		}
+		if !answerStreamed && !draftStreamed && letterCount(heldLead+content) == 0 {
+			heldLead += content
+			return
+		}
+		content, heldLead = heldLead+content, ""
+		if e.holdAnswer { // a check may still replace this answer, so it shows as a step until the checks pass
+			draftStreamed, thinkingOpen = true, true
+			emitThought(content, false)
 			return
 		}
 		closeThinking()

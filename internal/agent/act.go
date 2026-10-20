@@ -488,6 +488,11 @@ func (e *AgentEngine) runToolCall(
 		}
 	}
 
+	key, repeated := e.repeatedCall(ctx, toolTag, tc, args)
+	if repeated != nil {
+		return *repeated
+	}
+
 	// Keep the provider-visible proxy call intact; resolve a separate target
 	// identity for live events, persisted presentation and tracing.
 	var target *types.ToolCallTarget
@@ -616,6 +621,7 @@ func (e *AgentEngine) runToolCall(
 
 	// Pipeline event for monitoring
 	toolSuccess := toolCall.Result != nil && toolCall.Result.Success
+	e.recordCall(key, round, toolSuccess)
 	pipelineFields := map[string]interface{}{
 		"iteration":    iteration,
 		"round":        round,

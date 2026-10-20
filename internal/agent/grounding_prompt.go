@@ -50,6 +50,10 @@ func formatGroundingGuidance(names []string) string {
 			"With an explicit source selection, KB retrieval is complementary, not a prerequisite. " +
 			"Directory entries are routing hints, not retrieved evidence; do not exhaust unrelated " +
 			"bases. Choose an available search or reader appropriate to the scope.\n")
+		b.WriteString("- Back each claim taken from a knowledge base with the supporting words copied " +
+			"verbatim from a retrieved passage between 「 and 」, keeping the original punctuation and marking " +
+			"omissions with …. The system checks every quote between 「 and 」 against this turn's retrieved text and " +
+			"flags quotes it cannot find and claims without one.\n")
 	}
 	if slices.Contains(names, tools.ToolWebSearch) {
 		b.WriteString("- web_search is available: use it when relevant local evidence is missing, " +
@@ -73,6 +77,13 @@ func formatGroundingGuidance(names []string) string {
 		"not invent sources or treat a failed/empty lookup as verification, and say you searched or " +
 		"found nothing only when a search tool actually ran for this task. Ask for missing material " +
 		"only when needed to complete the task accurately.\n")
+	// q044, q046, z014: a labelled "background knowledge" answer after "not in the KB" gave a wrong dose and actor
+	if len(kbTools) > 0 {
+		b.WriteString("- When the bound knowledge bases do not answer the question, or part of it, search again " +
+			"with other words the source would use. If that still finds nothing, say the knowledge base does " +
+			"not contain it and do not answer that part from background knowledge, not even marked as " +
+			"unverified: a reader acts on it as if it were found.\n")
+	}
 	b.WriteString("- Direct conversation, creative writing, and translation or formatting of supplied " +
 		"content do not require research unless you add factual claims. Without bound knowledge bases, " +
 		"stable general explanations need no lookup unless the task depends on specific source " +
