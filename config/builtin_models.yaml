@@ -5,7 +5,7 @@
 
 builtin_models:
   - id: builtin-omlx-chat
-    name: Qwen3.6-35B-A3B-oQ4e-mtp
+    name: Qwen3.6-35B-A3B-oQ6e-mtp # beat oQ4e and Ornith on both eval KBs (sweden-health/STANDARD.md)
     type: KnowledgeQA
     source: remote
     is_default: true
@@ -15,7 +15,7 @@ builtin_models:
       api_key: ${OMLX_API_KEY}
       provider: openai
       supports_vision: true
-      # measured here: 4 sustains ~151 tok/s, 6 costs 28% latency for 17% throughput
+      # measured on oQ4e: 4 sustains ~151 tok/s, 6 costs 28% latency for 17% throughput
       # the vlm entry shares this server and the cap is per model id, so 3 + 1 = 4
       max_concurrency: 3
       extra_config: {thinking_control: none} # the qwen template ignores reasoning_effort, so the effort dropdown did nothing
@@ -35,7 +35,7 @@ builtin_models:
   # same weights as builtin-omlx-chat, registered under VLLM so a knowledge base has a vlm to pick
   # captioning still has to be switched on per knowledge base; registering alone does nothing
   - id: builtin-omlx-vlm
-    name: Qwen3.6-35B-A3B-oQ4e-mtp
+    name: Qwen3.6-35B-A3B-oQ6e-mtp
     type: VLLM
     source: remote
     is_default: true

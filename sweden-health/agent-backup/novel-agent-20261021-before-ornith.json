@@ -1,0 +1,80 @@
+{
+  "agent_mode": "smart-reasoning",
+  "agent_type": "rag-qa",
+  "system_prompt": "",
+  "context_template": "",
+  "model_id": "builtin-omlx-chat",
+  "rerank_model_id": "builtin-omlx-rerank",
+  "temperature": 0.5,
+  "max_completion_tokens": 0,
+  "thinking": false,
+  "citation_enabled": true,
+  "max_iterations": 9,
+  "allowed_tools": [
+    "search_knowledge",
+    "read_document",
+    "list_documents",
+    "query_knowledge_graph"
+  ],
+  "mcp_selection_mode": "",
+  "mcp_services": null,
+  "skills_selection_mode": "",
+  "selected_skills": null,
+  "kb_selection_mode": "selected",
+  "knowledge_bases": [
+    "2aecccb5-a9e9-472a-bfeb-406ccf809ec9"
+  ],
+  "retrieve_kb_only_when_mentioned": false,
+  "retain_retrieval_history": false,
+  "enable_search_phrases": true,
+  "image_upload_enabled": false,
+  "vlm_model_id": "",
+  "audio_upload_enabled": false,
+  "asr_model_id": "",
+  "image_storage_provider": "",
+  "supported_file_types": null,
+  "data_analysis_enabled": false,
+  "faq_priority_enabled": true,
+  "faq_direct_answer_threshold": 0.9,
+  "faq_score_boost": 1.2,
+  "web_search_enabled": false,
+  "web_search_max_results": 5,
+  "web_fetch_enabled": false,
+  "multi_turn_enabled": true,
+  "history_turns": 5,
+  "embedding_top_k": 10,
+  "keyword_threshold": 0.3,
+  "vector_threshold": 0.5,
+  "rerank_top_k": 10,
+  "rerank_threshold": 0.02,
+  "enable_query_expansion": false,
+  "enable_rewrite": false,
+  "rewrite_prompt_system": "",
+  "rewrite_prompt_user": "",
+  "fallback_strategy": "model",
+  "fallback_response": "",
+  "fallback_prompt": "",
+  "question_suggestions": {
+    "starters": {
+      "enabled": true,
+      "mode": "hybrid",
+      "items": [],
+      "count": 6
+    },
+    "follow_ups": {
+      "enabled": false,
+      "mode": "hybrid",
+      "count": 3,
+      "categories": [
+        "clarify",
+        "deepen",
+        "action"
+      ],
+      "max_context_turns": 2,
+      "suppress_on_fallback": true,
+      "suppress_when_answer_asks_question": true,
+      "knowledge_fallback": true,
+      "allow_regenerate": false
+    }
+  }
+}
