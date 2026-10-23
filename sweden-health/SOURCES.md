@@ -25,6 +25,11 @@ total                        952   21 MB
 
 Not in the Läkemedelsverket index (EU centrally authorised or no Swedish SmPC listed): semaglutid, insulin glargin/aspart/degludek, cefalexin, oseltamivir, oxazepam, denosumab, tamsulosin. EMA's EPAR pages carry Swedish SmPCs for the central ones; candidate for round 2.
 
+## Before launch
+
+- Läkemedelsboken (user, 2026-10-22): get written permission, then ingest its HTML chapters (robots disallows the PDFs). Likely the largest gap for drug-therapy questions: the KB has only 152 SmPCs and no treatment chapters.
+- Round 1's `ask` sources already in the KB (1177 för vårdpersonal, Folkhälsomyndigheten if the use is commercial) are cleared for local testing only and need the same permission.
+
 ## Legal baseline
 
 Reading of published terms on 2026-10-03, not legal advice.
@@ -46,7 +51,7 @@ Status: `ok` = may ingest now, `ask` = needs written permission first, `no` = do
 | 1177 för vårdpersonal | National kliniska kunskapsstöd, vårdförlopp, vårdprogram | no reuse terms found ([om](https://vardpersonal.1177.se/om-1177-for-vardpersonal/om-webbplatsen/)) | permissive robots; [API for regions](https://vardpersonal.1177.se/om-1177-for-vardpersonal/anslutning-via-api/) | 523 URLs | ask (Inera), round 1 (444); rate-limits at 1 req/s (429) | 0 |
 | RCC Kunskapsbanken | National cancer vårdprogram, SVF, regimbibliotek | no reuse terms found ([om](https://kunskapsbanken.cancercentrum.se/om-kunskapsbanken/)) | `Allow: /`; sitemap uses relative paths | ~4,000 entries | ask (RCC) | 0 |
 | Folkhälsomyndigheten | Smittskydd, vaccinationsprogram | quote freely, no commercial use ([om](https://www.folkhalsomyndigheten.se/om-folkhalsomyndigheten/om-webbplatsen/)) | permissive robots; [sitemap](https://www.folkhalsomyndigheten.se/sitemap.xml) | ~459 relevant | ask if commercial, round 1 (271) | 0 |
-| Läkemedelsboken | Drug-therapy chapters | citation template only ([om](https://lakemedelsboken.se/om-lakemedelsboken/)) | robots disallows `/*.pdf$`; [sitemap](https://lakemedelsboken.se/sitemap.xml) | 1,443 URLs | ask | 0 |
+| Läkemedelsboken | Drug-therapy chapters | citation template only ([om](https://lakemedelsboken.se/om-lakemedelsboken/)) | robots disallows `/*.pdf$`; [sitemap](https://lakemedelsboken.se/sitemap.xml) | 1,443 URLs | ask, before launch (see above) | 0 |
 | Janusinfo / Kloka listan | Region Stockholm drug recommendations | Region Stockholm copyright, quotes only ([policy](https://janusinfo.se/omoss/janusinfopolicy.4.7e3d365215ec82458644fca0.html)) | permissive robots | 5,169 URLs | ask | 0 |
 | SBU | HTA evidence reports | no republishing, commercial use needs permission ([om](https://www.sbu.se/sv/kontakt2/om-webbplatsen/)) | no sitemap | HTML+PDF | ask | 0 |
 | Viss.nu | Stockholm primary care kunskapsstöd | short quotes only, no commercial use ([om](https://viss.nu/om-viss)) | permissive robots | 1,192 URLs | ask | 0 |
