@@ -473,8 +473,9 @@ const showWebSearchButton = computed(() => {
 const showImageUploadButton = computed(() => isImageUploadEnabledByAgent.value);
 
 // 模型选择是否被智能体锁定 - 已移除锁定逻辑，允许用户自由切换模型
+// an agent is a model plus its knowledge bases, so its model is not picked per message
 const isModelLockedByAgent = computed(() => {
-  return false;
+  return hasAgentConfig.value && !!agentModelId.value;
 });
 
 // Mention related state
@@ -688,6 +689,9 @@ const allSelectedItems = computed(() => {
 
   return [...agentConfiguredKbs, ...userSelectedKbs, ...files, ...tags, ...selectedMCPItems.value, ...skillMentionItems.value];
 });
+
+// the agent's own knowledge bases come with the agent, so only the user's @ picks show as chips
+const visibleSelectedItems = computed(() => allSelectedItems.value.filter(item => !item.isAgentConfigured));
 
 // 移除选中项（智能体配置的项也可以移除）
 const removeSelectedItem = (item: MentionItem) => {
@@ -1099,8 +1103,11 @@ const handleModelChange = (value: string | number | Array<string | number> | und
   });
 };
 
+// a stale per-user last pick must not override a locked agent model
+const chatModelId = computed(() => (isModelLockedByAgent.value ? agentModelId.value! : selectedModelId.value));
+
 const selectedModel = computed(() => {
-  return availableModels.value.find(model => model.id === selectedModelId.value);
+  return availableModels.value.find(model => model.id === chatModelId.value);
 });
 
 const reasoningLevels = computed(() => supportedLevels(selectedModel.value?.capabilities));
@@ -2137,7 +2144,7 @@ const createSession = async (
   const imageFiles = uploadedImages.value.map(img => img.file);
   const attachmentFiles = uploadedAttachments.value;
 
-  emit('send-msg', val, selectedModelId.value, mentionedItems, imageFiles, attachmentFiles, options);
+  emit('send-msg', val, chatModelId.value, mentionedItems, imageFiles, attachmentFiles, options);
 
   // Clean up image previews
   uploadedImages.value.forEach(img => URL.revokeObjectURL(img.preview));
@@ -2731,8 +2738,8 @@ defineExpose({
         @update:files="uploadedAttachments = $event" />
 
       <!-- 选中的知识库和文件标签（显示在输入框内顶部） -->
-      <div v-if="allSelectedItems.length > 0" class="selected-tags-inline">
-        <span v-for="item in allSelectedItems" :key="`${item.type}:${item.id}`" class="mention-chip" :class="[
+      <div v-if="visibleSelectedItems.length > 0" class="selected-tags-inline">
+        <span v-for="item in visibleSelectedItems" :key="`${item.type}:${item.id}`" class="mention-chip" :class="[
           getMentionChipClass(item),
           { 'mention-chip--agent': item.isAgentConfigured }
         ]">
@@ -2881,13 +2888,13 @@ defineExpose({
                 <a href="#" @click.prevent="handleGoToAgentSettings('knowledge')">{{ $t('input.goToAgentSettings')
                 }}</a>
               </div>
-              <span v-else>{{ allSelectedItems.length > 0 ? $t('input.knowledgeBaseWithCount', {
+              <span v-else>{{ visibleSelectedItems.length > 0 ? $t('input.knowledgeBaseWithCount', {
                 count:
-                  allSelectedItems.length
+                  visibleSelectedItems.length
               }) : $t('input.knowledgeBase') }}</span>
             </template>
             <div ref="atButtonRef" class="control-btn kb-btn" data-guide="chat-kb-mention" :class="{
-              'active': allSelectedItems.length > 0,
+              'active': visibleSelectedItems.length > 0,
               'disabled': isMentionDisabled
             }" @click.stop @mousedown.prevent="triggerMention">
               <svg width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"
@@ -2897,14 +2904,13 @@ defineExpose({
                   d="M13.5 10V11.5C13.5 12.163 13.7634 12.7989 14.2322 13.2678C14.7011 13.7366 15.337 14 16 14C16.663 14 17.2989 13.7366 17.7678 13.2678C18.2366 12.7989 18.5 12.163 18.5 11.5V10C18.5 7.74566 17.6045 5.58365 16.0104 3.98959C14.4163 2.39553 12.2543 1.5 10 1.5C7.74566 1.5 5.58365 2.39553 3.98959 3.98959C2.39553 5.58365 1.5 7.74566 1.5 10C1.5 12.2543 2.39553 14.4163 3.98959 16.0104C5.58365 17.6045 7.74566 18.5 10 18.5H12"
                   stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <span v-if="allSelectedItems.length > 0" class="kb-count">{{ allSelectedItems.length }}</span>
+              <span v-if="visibleSelectedItems.length > 0" class="kb-count">{{ visibleSelectedItems.length }}</span>
             </div>
           </t-tooltip>
 
           <!-- 模型显示 -->
-          <t-tooltip :content="isModelLockedByAgent ? $t('input.modelLockedByAgent') : ''"
-            :disabled="!isModelLockedByAgent">
-            <div class="model-display" :class="{ 'agent-controlled': isModelLockedByAgent }">
+          <t-tooltip v-if="!isModelLockedByAgent">
+            <div class="model-display">
               <div ref="modelButtonRef" class="model-selector-trigger" @click.stop="toggleModelSelector">
                 <span class="model-selector-name">
                   {{ selectedModelDisplayName }}
