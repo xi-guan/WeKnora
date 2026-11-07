@@ -790,6 +790,22 @@ Why: weighted RRF 0.7 vector / 0.3 keyword puts a hit only BM25 finds at most at
   - cost: search time per answer +1.9 s Swedish (7.8 → 9.7), +2.6 s novel (5.1 → 7.7); one rerank call 1.62 s with ≤ 30 docs vs 2.13 s with the ~35 it now gets. No question in either set needs a keyword-only hit, so the gain does not show here → keep or drop is the user's call
   - user decision 2026-11-07 ("当然要留了"): keep, reserve 10
 - [ ] 11-4 upstream v0.9.0 (2026-10-29) is out, 663 commits ahead of `p9/rebuild`; dry-run merge 2026-11-07: 7 conflicting files (`builtin_agents.yaml`, `Input-field.vue`, `finalAnswer.ts` + test, `engine.go`, `observe.go`, `web_search_provider.go`) → sync is the user's call
+  - 2026-11-07 review (`UPSTREAM-v0.9.0.md`): no fork code can be dropped; gains for us: PDF numeric rows (249 numbers in 31 SmPC PDFs, needs reparse), dedup keeps distinct numbers, vector hits kept when BM25 fails; merge costs: `recordCall` build clash, zh-TW locale, `ask_user` on Smart Reasoning, `chunk://N` handles and the subset note (eval rerun), ParadeDB 0.25.11 (backup first)
+
+## Part 12: merge upstream v0.9.0 (user asked 2026-11-07: full merge; own RAG stack deferred)
+
+Target is the `v0.9.0` tag, not upstream/main (129 unreleased commits further). Review: `UPSTREAM-v0.9.0.md`. Rollback: `p9/rebuild` stays as is, plus the DB dump from 12-4. The merge and the PDF reparse are measured separately.
+
+- [ ] 12-0 commit Part 11 (KeywordReserve code and tests, TASKS, `UPSTREAM-v0.9.0.md`) on `p9/rebuild` → verify: `git status` shows only `UI-BRIEF.md` untracked
+- [ ] 12-1 branch `p10/v0.9.0` in a worktree, `git merge v0.9.0`, resolve the 6 conflicts keeping both sides, rename the fork's `recordCall` → verify: `go build ./...` (root, `cli`, `client`); `go test` agent, service, chat_pipeline, handler, database
+- [ ] 12-2 fork follow-ups: zh-TW strings (English, as for ko/ja/ru) and zh-TW out of the pickers; no `ask_user` on Smart Reasoning; `web_search_enabled: false` on `builtin-weknora-assistant`; `!props.embeddedMode` in the model lock; our prefix rule back in `finalAnswer.ts`; `eval.py` strips `chunk://N` handles → verify: frontend tests + type-check, the touched Go tests
+- [ ] 12-3 Quick Answer baseline on `p9/rebuild` (Swedish, novel), since Part 11 ran only Smart Reasoning → verify: two reports, 0 errored questions
+- [ ] 12-4 back up the dev DB: `pg_dump -Fc` from the running container to `~/coaster/oss/weknora-backup/` → verify: `pg_restore --list` reads it; knowledge, chunk and embedding row counts noted
+- [ ] 12-5 stop `just dev` → switch this tree to `p10/v0.9.0` → pull `paradedb:v0.25.11-pg17`, rebuild docreader (`--platform linux/arm64`) → `just dev` → verify: migrations at 134, `pg_search` 0.25.11, `REINDEX INDEX embeddings_search_idx` done, a Swedish question logs keyword hits > 0
+- [ ] 12-6 rule run of the merge: Smart Reasoning on Swedish, novel, regression vs Part 11 (`075754`, `081856`, `090758`); Quick Answer vs 12-3 → verify: no pass → fail (flips rerun `--only` ×3); seconds per answer
+- [ ] 12-7 reparse the 152 PDFs of the Swedish KB → verify: 152 completed, 0 failed; one of the 249 dropped numbers now in a chunk
+- [ ] 12-8 Swedish Smart Reasoning run vs 12-6 → verify: no pass → fail; facts read
+- [ ] 12-9 web UI: one Smart Reasoning question, check whether collaboration workers start on oMLX → verify: worker count and seconds; adding an off switch is the user's call
 
 ## Findings
 
