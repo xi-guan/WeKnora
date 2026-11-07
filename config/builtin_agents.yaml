@@ -75,6 +75,7 @@ builtin_agents:
       rerank_model_id: "builtin-omlx-rerank"
       system_prompt: ""
       temperature: 0.5 # at 0.7 about 1 answer in 60 opened in Norwegian or Chinese (Part 8 step 7)
+      thinking: true # without it oQ6e drops facts it read: 40 vs 42 of 46 Swedish (TASKS 12-8)
       max_completion_tokens: 0
       max_iterations: 9 # pass answers took at most 6 steps; every answer over 9 was a search loop on an out-of-scope question (item 16)
       kb_selection_mode: "all"
