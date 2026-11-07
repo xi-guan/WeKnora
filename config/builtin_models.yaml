@@ -18,7 +18,7 @@ builtin_models:
       # measured on oQ4e: 4 sustains ~151 tok/s, 6 costs 28% latency for 17% throughput
       # the vlm entry shares this server and the cap is per model id, so 3 + 1 = 4
       max_concurrency: 3
-      extra_config: {thinking_control: none} # the qwen template ignores reasoning_effort, so the effort dropdown did nothing
+      extra_config: {thinking_control: chat_template_kwargs} # oQ6e thinks unless told not to; none never sent thinking=false, so summaries and Quick Answer spent their budget thinking
 
   - id: builtin-omlx-chat-27b
     name: Qwen3.8-27B-oQ4e-mtp
