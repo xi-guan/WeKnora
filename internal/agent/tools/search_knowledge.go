@@ -665,6 +665,7 @@ func (t *SearchKnowledgeTool) concurrentSearchByTargets(
 						KeywordThreshold:     keywordThreshold,
 						DisableVectorMatch:   usedMode == SearchModeKeyword,
 						DisableKeywordsMatch: usedMode == SearchModeSemantic,
+						KeywordReserve:       types.KeywordReserveFor(t.rerankModel != nil),
 						// Neighbor, parent and related chunks came back as
 						// extra rows that were never retrieved, tripling the
 						// rerank input; read_document(cN, context=k) serves
@@ -700,6 +701,7 @@ func (t *SearchKnowledgeTool) concurrentSearchByTargets(
 						ScopeTagIDs:          st.ScopeTagIDs,
 						DisableVectorMatch:   usedMode == SearchModeKeyword,
 						DisableKeywordsMatch: usedMode == SearchModeSemantic,
+						KeywordReserve:       types.KeywordReserveFor(t.rerankModel != nil),
 						// Neighbor, parent and related chunks came back as
 						// extra rows that were never retrieved, tripling the
 						// rerank input; read_document(cN, context=k) serves

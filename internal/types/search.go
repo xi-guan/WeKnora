@@ -262,6 +262,8 @@ type SearchParams struct {
 	// truncating to MatchCount. Only the hybrid-search API reads it; internal
 	// callers rerank on their own.
 	Rerank *RerankOptions `json:"rerank,omitempty"`
+	// KeywordReserve keeps the keyword top N past the MatchCount cut; see KeywordReserveFor.
+	KeywordReserve int `json:"-"`
 }
 
 // Value implements the driver.Valuer interface, used to convert SearchResult to database value

@@ -138,7 +138,7 @@ func (s *knowledgeBaseService) HybridSearch(ctx context.Context,
 	// Truncate to the primary-match cap. MatchCount is guaranteed positive by
 	// the normalization at the top of this function; the slice bound below
 	// depends on that.
-	if len(chunks) > params.MatchCount {
+	if params.KeywordReserve <= 0 && len(chunks) > params.MatchCount {
 		chunks = chunks[:params.MatchCount]
 	}
 
@@ -306,6 +306,7 @@ func (s *knowledgeBaseService) hybridSearchCandidates(ctx context.Context,
 	if tenantInfo != nil {
 		retrievalCfg = tenantInfo.RetrievalConfig
 	}
+	keywordTop := keywordTopIDs(keywordLists, params.KeywordReserve)
 	deduplicatedChunks := fuseOrDeduplicate(ctx, vectorLists, keywordLists, retrievalCfg)
 
 	kb.EnsureDefaults()
@@ -315,8 +316,9 @@ func (s *knowledgeBaseService) hybridSearchCandidates(ctx context.Context,
 	// AppError from inside the iterative fan-out path (e.g. a per-group
 	// timeout surfaced as ErrVectorStoreUnavailable) must surface to the
 	// caller rather than be silently converted to a truncated chunk list.
-	return s.applyFAQPostProcessing(
+	chunks, err := s.applyFAQPostProcessing(
 		ctx, kb, kbs, deduplicatedChunks, vectorLists, groups, params, matchCount)
+	return keepKeywordTop(ctx, chunks, keywordTop, params), err
 }
 
 // normalizedMatchCount resolves the effective primary-match cap for a search.

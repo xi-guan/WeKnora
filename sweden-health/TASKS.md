@@ -776,6 +776,21 @@ The scorecard is near its ceiling (oQ6e 98% correct on both sets), so the questi
 - [ ] 10-3 new questions from the exam items the KB answers (agent right and the answer is in a passage it read): open questions without the options, facts checked against the passage, `origin` naming the paper and number → verify: every fact appears verbatim in its source passage; one oQ6e run on the new set lands well under 98%
 - [ ] 10-4 feedback: answers users rated down become questions → verify: count of rated-down answers and how many make a usable question
 
+## Part 11: keyword hits past the fused cut (user asked 2026-11-07, after the DecisionRAG note: a rerank only sees what the first stage keeps)
+
+Why: weighted RRF 0.7 vector / 0.3 keyword puts a hit only BM25 finds at most at 0.3, below vector rank 30 (0.474), so it never reaches the rerank (8-6 above: "Shingrix" keyword rank 1, none in the fused top 30). Still the same in upstream v0.9.0.
+
+- [x] 11-1 `SearchParams.KeywordReserve` (internal only, `json:"-"`): HybridSearch keeps the first MatchCount fused hits plus the keyword top 10 that fell below them; set by the agent's `search_knowledge` and the Quick Answer search only when a rerank model is set; the search API is unchanged → verify: tests first (fusion puts a keyword-only rank-1 hit below 30; the cut keeps it; both callers set it only with a rerank model); `go test` service, agent/tools, chat_pipeline; `go build ./...`
+  - done 2026-11-07: fork files `types/search_keyword_reserve.go`, `service/knowledgebase_search_keyword_reserve.go` (+ tests in service, agent/tools, chat_pipeline); upstream files: `types/search.go` 2 lines, `knowledgebase_search.go` 4, `search_knowledge.go` 2, `chat_pipeline/search.go` 2. Keyword ranks are taken before fusion, since `fuseWithRRF` overwrites the scores of the hits it shares with the lists. `go test` service, chat_pipeline, agent/..., types pass
+- [x] 11-2 live: the backend log shows keyword hits kept past the cut on Swedish questions → verify: log line with a count > 0 on at least one question
+  - 2026-11-07 07:58, first Swedish question of the 11-3 run: three searches kept 6, 5 and 4 of the keyword top 10 past the cut of 30, so most of the keyword top 10 never reached the rerank before
+- [x] 11-3 rule run (Swedish + novel + novel regression, Smart Reasoning) vs the `qwen-oq6e` runs → verify: no question pass → fail (flips rerun `--only` ×3); seconds per answer
+  - 2026-11-07, reserve 10 vs a same-day control with the const set to 0 (the Oct `qwen-oq6e` runs are 16 days old): Swedish `075754` pass 41, facts read 42/42, 27.1 s vs `083243` pass 42, 41/42, 26.3 s; novel `081856` pass 19 (z016 gained), 32.7 s vs `085303` pass 18, 24.3 s; regression `090758` vs `090150` the same (fb-a9942e43 fail in both, the other two pass)
+  - only flip q025 (kolkicin, moderate renal impairment): `--only` ×3 `091223`, `091309`, `091354` pass 1 of 3, it was generation in 2 of 3 Oct runs too; the misses read the dose chunk and quote the other SmPC line "startdosen ska sänkas med 50 %" instead of "500 mikrogram per dag", so it is the known two-numbers question, not the reserve
+  - cost: search time per answer +1.9 s Swedish (7.8 → 9.7), +2.6 s novel (5.1 → 7.7); one rerank call 1.62 s with ≤ 30 docs vs 2.13 s with the ~35 it now gets. No question in either set needs a keyword-only hit, so the gain does not show here → keep or drop is the user's call
+  - user decision 2026-11-07 ("当然要留了"): keep, reserve 10
+- [ ] 11-4 upstream v0.9.0 (2026-10-29) is out, 663 commits ahead of `p9/rebuild`; dry-run merge 2026-11-07: 7 conflicting files (`builtin_agents.yaml`, `Input-field.vue`, `finalAnswer.ts` + test, `engine.go`, `observe.go`, `web_search_provider.go`) → sync is the user's call
+
 ## Findings
 
 - 2026-10-03: BM25 index uses ParadeDB `chinese_lindera`. Swedish words stay intact but are not stemmed: `öppenvården` will not match `öppenvård`. pg_search 0.22.6 has a Swedish stemmer (tested: `öppenvården→öppenvård`, `månader→månad`), no compound splitting. Decide after the first eval run.
