@@ -837,6 +837,8 @@ Target is the `v0.9.0` tag, not upstream/main (129 unreleased commits further). 
   - reruns ×3 under en-US: q002 2/3, q028 1/3 (generation), q040 3/3, q042 2/3, Smart Reasoning q025 3/3, q041 3/3 → noise; z011 0/3 (missing) vs 2/3 under a zh-CN control (`154418`..`154459`, q028 3/3)
   - real effects, CLI/API only: Quick Answer "not in the KB" answers come back in English for Swedish and Chinese questions (q043–q045, z013–z015; 6 of 67, Smart Reasoning 0); the rewrite sometimes paraphrases (z011 shortened) or translates (q028 once to English)
   - the web UI has no Swedish locale (en-US, zh-CN, zh-TW, ja, ko, ru), so a Swedish user on an English UI already gets these prompts; en-US matches that user
+- [x] 12-12 (user agreed 2026-11-07: answers follow the question's language) the answer prompts said "Default response language: {{language}}", which the model obeys for "not in the KB" answers; now "Respond in the language of the user's request; use {{language}} only when that is unclear", in `system_prompt.yaml`, `intent_prompts.yaml`, `fallback.yaml` (14 lines) and the builtin-quick-answer DB row (`system_prompt`, `fallback_prompt`; backup `/tmp/p10-agent-builtin-quick-answer-before.json`) → verify: Quick Answer both sets, 0 off-language (`/tmp/p10-answer-lang.py`), pass counts within noise of `145542` 35/46 and `150024` 15/21
+  - Quick Answer Swedish 37/46, 0 off-language (`163448`); novel 16/21 (`163944`, z011 passes again), 1 off-language: the TV-series actor question (z014) still answers in English 2 of 4 runs (`164311`..`164357`), the other out-of-scope questions 0
 
 ## Findings
 

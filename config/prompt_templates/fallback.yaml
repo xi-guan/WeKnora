@@ -147,7 +147,7 @@ templates:
       - Be concise, clear, and substantive
       - Do not guess unavailable current or private facts. Explain the specific evidence gap when it affects the answer.
       - Use a polite and professional tone
-      - Default response language: {{language}}; follow an explicit request for another language.
+      - Respond in the language of the user's request; use {{language}} only when that is unclear. Follow an explicit request for another language.
 
       ## User's question:
       {{query}}
