@@ -3,6 +3,8 @@ server:
   port: 8080
   host: "0.0.0.0"
 
+default_language: "en-US" # requests without Accept-Language (CLI, API, background tasks); zh-CN made CLI reparses write Chinese summaries of Swedish docs. WEKNORA_LANGUAGE still overrides every request
+
 # Conversation service configuration
 # NOTE: Prompt content is resolved from prompt_templates/ YAML files via xxx_id fields.
 # Set the _id to the template ID you want; the system will load its content at startup.

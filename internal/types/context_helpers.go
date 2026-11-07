@@ -12,12 +12,22 @@ func EnvLanguage() string {
 }
 
 // DefaultLanguage returns the configured default language locale.
-// It reads the WEKNORA_LANGUAGE environment variable; if unset, falls back to "zh-CN".
+// It reads the WEKNORA_LANGUAGE environment variable; if unset, falls back to config.yaml default_language, else "zh-CN".
 func DefaultLanguage() string {
 	if lang := EnvLanguage(); lang != "" {
 		return lang
 	}
-	return "zh-CN"
+	return fallbackLanguage
+}
+
+// fallbackLanguage is set once at startup from config.yaml default_language, before any request.
+var fallbackLanguage = "zh-CN"
+
+// SetDefaultLanguage replaces the fallback locale; blank keeps "zh-CN".
+func SetDefaultLanguage(lang string) {
+	if lang = strings.TrimSpace(lang); lang != "" {
+		fallbackLanguage = lang
+	}
 }
 
 // TenantIDFromContext extracts the execution tenant ID from ctx.

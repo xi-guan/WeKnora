@@ -40,6 +40,8 @@ type Config struct {
 	// against window.location.origin — fine for typical single-origin
 	// deployments. Sourced from FRONTEND_BASE_URL env at startup.
 	FrontendBaseURL string `yaml:"frontend_base_url" json:"frontend_base_url"`
+	// DefaultLanguage is the locale for requests without Accept-Language (CLI, API, background tasks).
+	DefaultLanguage string `yaml:"default_language" json:"default_language"`
 }
 
 // AgentConfig represents the global agent settings.
@@ -590,6 +592,7 @@ func LoadConfig() (*Config, error) {
 		return nil, fmt.Errorf("unable to decode config into struct: %w", err)
 	}
 	fmt.Printf("Using configuration file: %s\n", viper.ConfigFileUsed())
+	types.SetDefaultLanguage(cfg.DefaultLanguage)
 
 	// 加载提示词模板（从目录或配置文件）
 	configDir := filepath.Dir(viper.ConfigFileUsed())
