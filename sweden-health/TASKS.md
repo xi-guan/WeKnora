@@ -796,16 +796,29 @@ Why: weighted RRF 0.7 vector / 0.3 keyword puts a hit only BM25 finds at most at
 
 Target is the `v0.9.0` tag, not upstream/main (129 unreleased commits further). Review: `UPSTREAM-v0.9.0.md`. Rollback: `p9/rebuild` stays as is, plus the DB dump from 12-4. The merge and the PDF reparse are measured separately.
 
-- [ ] 12-0 commit Part 11 (KeywordReserve code and tests, TASKS, `UPSTREAM-v0.9.0.md`) on `p9/rebuild` → verify: `git status` shows only `UI-BRIEF.md` untracked
-- [ ] 12-1 branch `p10/v0.9.0` in a worktree, `git merge v0.9.0`, resolve the 6 conflicts keeping both sides, rename the fork's `recordCall` → verify: `go build ./...` (root, `cli`, `client`); `go test` agent, service, chat_pipeline, handler, database
-- [ ] 12-2 fork follow-ups: zh-TW strings (English, as for ko/ja/ru) and zh-TW out of the pickers; no `ask_user` on Smart Reasoning; `web_search_enabled: false` on `builtin-weknora-assistant`; `!props.embeddedMode` in the model lock; our prefix rule back in `finalAnswer.ts`; `eval.py` strips `chunk://N` handles → verify: frontend tests + type-check, the touched Go tests
-- [ ] 12-3 Quick Answer baseline on `p9/rebuild` (Swedish, novel), since Part 11 ran only Smart Reasoning → verify: two reports, 0 errored questions
-- [ ] 12-4 back up the dev DB: `pg_dump -Fc` from the running container to `~/coaster/oss/weknora-backup/` → verify: `pg_restore --list` reads it; knowledge, chunk and embedding row counts noted
-- [ ] 12-5 stop `just dev` → switch this tree to `p10/v0.9.0` → pull `paradedb:v0.25.11-pg17`, rebuild docreader (`--platform linux/arm64`) → `just dev` → verify: migrations at 134, `pg_search` 0.25.11, `REINDEX INDEX embeddings_search_idx` done, a Swedish question logs keyword hits > 0
+- [x] 12-0 commit Part 11 (KeywordReserve code and tests, TASKS, `UPSTREAM-v0.9.0.md`) on `p9/rebuild` → verify: `git status` shows only `UI-BRIEF.md` untracked
+  - the KeywordReserve code was already in `fcc01afc0`; `b456dc87c` adds the review and this plan
+- [x] 12-1 branch `p10/v0.9.0` in a worktree, `git merge v0.9.0`, resolve the 6 conflicts keeping both sides, rename the fork's `recordCall` → verify: `go build ./...` (root, `cli`, `client`); `go test` agent, service, chat_pipeline, handler, database
+  - merge `073976178` (worktree `/tmp/claude-p10-merge`): fork's `recordCall` → `recordKBCall` (gopls refused while the clash broke the build; the two signatures differ, so the compiler checks every call); `endToolsNearBudget` after upstream's collaboration and background injects, so the tools-ended note stays the last message; `held` false when `holdCollaborationAnswer` sends the answer, `releaseCheckedAnswer` after upstream's collaboration finish block
+  - found by the tests, not by git: the fork's test helper `answer` duplicated upstream's (fork copy deleted); `TestDelegatedMCPApprovalRealEngine/fallback_partial` (MaxIterations 1) never reached its tool call because `endToolsNearBudget` forbids tools when fewer than 3 rounds remain, so budgets under 3 now keep upstream's tools-then-synthesis path (built-in agents use 9)
+  - `go build` root, `cli`, `client`; `go test ./...` on the root module passes
+- [x] 12-2 fork follow-ups: zh-TW strings (English, as for ko/ja/ru) and zh-TW out of the pickers; no `ask_user` on Smart Reasoning; `web_search_enabled: false` on `builtin-weknora-assistant`; `!props.embeddedMode` in the model lock; our prefix rule back in `finalAnswer.ts`; `eval.py` strips `chunk://N` handles → verify: frontend tests + type-check, the touched Go tests
+  - in the merge commit. The agent model lock moved from `chatModelId` into the `selectedModelId` getter: upstream's new `Input-field.reasoning.test.ts` and `.focus.test.mjs` run slices of the component and do not know `chatModelId`, and upstream's `getComposerModelId` (queued and initial queries) would have skipped the lock. Frontend 2380 pass, 0 fail; type-check clean
+  - `eval.py` handle stripping moved to 12-6: only change it if live answers show leftover `chunk://`/`doc://` handles
+- [x] 12-3 Quick Answer baseline on `p9/rebuild` (Swedish, novel), since Part 11 ran only Smart Reasoning → verify: two reports, 0 errored questions
+  - `sweden-health/runs/20261107-101121` (5 pass of 46), `zh-novel/runs/20261107-101929` (0 pass of 21): 61 of 67 answers are the empty-truncation fallback, so the merge compares on that count, not on pass
+  - cause, before the merge: Quick Answer's 2048-token budget (`DefaultQuickAnswerMaxCompletionTokens`) goes to oQ6e's default thinking, and `thinking_control: none` on `builtin-omlx-chat` never sends thinking off; October's 15 of 22 novel passes ran before the oQ6e switch. Fix is the user's call (see 12-10)
+- [x] 12-4 back up the dev DB: `pg_dump -Fc` from the running container to `~/coaster/oss/weknora-backup/` → verify: `pg_restore --list` reads it; knowledge, chunk and embedding row counts noted
+  - `~/coaster/oss/weknora-backup/weknora-dev-20261107.dump` (206 MB, 86 table data entries); 1049 knowledge, 17128 chunks, 17128 embeddings; migrations at 114; dumped from pg_search 0.22.6
+- [x] 12-5 stop `just dev` → switch this tree to `p10/v0.9.0` → pull `paradedb:v0.25.11-pg17`, rebuild docreader (`--platform linux/arm64`) → `just dev` → verify: migrations at 134, `pg_search` 0.25.11, `REINDEX INDEX embeddings_search_idx` done, a Swedish question logs keyword hits > 0
+  - migrated 114 → 134; `pg_search` 0.25.11, `vector` 0.8.4; worktree removed, `npm ci` done; `dev-seed` ok
+  - every keyword search failed with `Unsupported query shape`: v0.9.0's generated-question exclusion (#4096) puts `NOT (kb IN (...) AND source_type = 0 AND ... substr(...))` beside `ORDER BY score`, and pg_search 0.25.11 rejects any NOT or OR that mixes constant and column comparisons there (tested in psql; a lone column compare passes). Upstream main still has it, and #4459 hides it by keeping the vector hits. Fixed in Go: the keyword path drops generated-question rows after the fetch with `types.IsGeneratedQuestionSource`; no KB here has such rows, so nothing changes in what comes back
+  - after the fix: keyword-only CLI search returns keyword hits, hybrid logs `Keywords retrieval found 50 results`
 - [ ] 12-6 rule run of the merge: Smart Reasoning on Swedish, novel, regression vs Part 11 (`075754`, `081856`, `090758`); Quick Answer vs 12-3 → verify: no pass → fail (flips rerun `--only` ×3); seconds per answer
 - [ ] 12-7 reparse the 152 PDFs of the Swedish KB → verify: 152 completed, 0 failed; one of the 249 dropped numbers now in a chunk
 - [ ] 12-8 Swedish Smart Reasoning run vs 12-6 → verify: no pass → fail; facts read
 - [ ] 12-9 web UI: one Smart Reasoning question, check whether collaboration workers start on oMLX → verify: worker count and seconds; adding an off switch is the user's call
+- [ ] 12-10 (found in 12-3, not part of the merge) Quick Answer on oQ6e: send thinking off, or raise its token cap → verify: truncation fallbacks 0 on both sets; pass back near October's 15 of 22 novel
 
 ## Findings
 
