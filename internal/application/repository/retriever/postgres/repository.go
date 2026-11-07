@@ -270,9 +270,6 @@ func (g *pgRepository) KeywordsRetrieve(ctx context.Context,
 		SQL:  "(is_enabled IS NULL OR is_enabled = ?)",
 		Vars: []interface{}{true},
 	})
-	if exclusion := generatedQuestionExclusionClause(params.ExcludeGeneratedQuestionKBIDs); exclusion != nil {
-		conds = append(conds, exclusion)
-	}
 	conds = append(conds, clause.OrderBy{Columns: []clause.OrderByColumn{
 		{Column: clause.Column{Name: "score"}, Desc: true},
 	}})
@@ -301,6 +298,7 @@ func (g *pgRepository) KeywordsRetrieve(ctx context.Context,
 		logger.GetLogger(ctx).Errorf("[Postgres] Keywords retrieval failed: %v", err)
 		return nil, err
 	}
+	embeddingDBList = dropGeneratedQuestionRows(embeddingDBList, params.ExcludeGeneratedQuestionKBIDs)
 
 	logger.GetLogger(ctx).Infof("[Postgres] Keywords retrieval found %d results", len(embeddingDBList))
 	results := make([]*types.IndexWithScore, len(embeddingDBList))
@@ -790,22 +788,22 @@ func (g *pgRepository) BatchUpdateChunkTagID(ctx context.Context, chunkTagMap ma
 	return nil
 }
 
-func generatedQuestionExclusionClause(kbIDs []string) clause.Expression {
+// pg_search 0.25 rejects this filter as SQL beside the score order ("Unsupported query shape"), so it trims the fetched top K
+func dropGeneratedQuestionRows(rows []pgVectorWithScore, kbIDs []string) []pgVectorWithScore {
 	if len(kbIDs) == 0 {
-		return nil
+		return rows
 	}
-	placeholders := make([]string, len(kbIDs))
-	vars := make([]interface{}, len(kbIDs))
-	for i, id := range kbIDs {
-		placeholders[i] = "?"
-		vars[i] = id
+	excluded := make(map[string]struct{}, len(kbIDs))
+	for _, id := range kbIDs {
+		excluded[id] = struct{}{}
 	}
-	return clause.Expr{
-		SQL: fmt.Sprintf(
-			"NOT (knowledge_base_id IN (%s) AND %s)",
-			strings.Join(placeholders, ", "),
-			types.GeneratedQuestionRowPredicate(""),
-		),
-		Vars: vars,
+	kept := rows[:0]
+	for _, row := range rows {
+		if _, off := excluded[row.KnowledgeBaseID]; off &&
+			types.IsGeneratedQuestionSource(row.ChunkID, row.SourceID, types.SourceType(row.SourceType)) {
+			continue
+		}
+		kept = append(kept, row)
 	}
+	return kept
 }

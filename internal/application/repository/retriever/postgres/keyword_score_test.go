@@ -154,6 +154,30 @@ func TestKeywordsRetrieveQueryFailurePreservesResolvedFunction(t *testing.T) {
 	require.Empty(t, results[0].Results)
 }
 
+// pg_search 0.25 answers "Unsupported query shape" when the exclusion sits in the SQL beside the score order
+func TestKeywordsRetrieveDropsGeneratedQuestionsAfterFetch(t *testing.T) {
+	repo, mock := newKeywordTestRepository(t)
+	mock.ExpectQuery(regexp.QuoteMeta(keywordScoreFunctionSQL)).
+		WillReturnRows(sqlmock.NewRows([]string{"score_function"}).AddRow("paradedb.score"))
+	query := `content \|\|\| \$2 AND \(\(is_enabled IS NULL OR is_enabled = \$3\)\) ORDER BY "score" DESC LIMIT \$4$`
+	mock.ExpectQuery(query).WithArgs("kb-off", "关键词测试", true, 5).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "source_id", "source_type", "chunk_id", "knowledge_base_id", "score"}).
+			AddRow(1, "c1", 0, "c1", "kb-off", 3.0).
+			AddRow(2, "c1-q1", 0, "c1", "kb-off", 2.0).
+			AddRow(3, "c2", 0, "c2", "kb-off", 1.0))
+	results, err := repo.KeywordsRetrieve(context.Background(), types.RetrieveParams{
+		Query: "关键词测试", TopK: 5,
+		KnowledgeBaseIDs: []string{"kb-off"}, ExcludeGeneratedQuestionKBIDs: []string{"kb-off"},
+	})
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	var ids []string
+	for _, r := range results[0].Results {
+		ids = append(ids, r.SourceID)
+	}
+	require.Equal(t, []string{"c1", "c2"}, ids)
+}
+
 func TestVectorRetrieveDoesNotRequireKeywordScoreFunction(t *testing.T) {
 	for _, keywordFailed := range []bool{false, true} {
 		name := "without_keyword_probe"
