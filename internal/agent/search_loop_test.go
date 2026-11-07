@@ -19,10 +19,6 @@ func searchCall(id, args string) mockResponse {
 	}}}
 }
 
-func answer(text string) mockResponse {
-	return mockResponse{chunks: []types.StreamResponse{{ResponseType: types.ResponseTypeAnswer, Content: text, Done: true, FinishReason: "stop"}}}
-}
-
 // q046 `093154`: the model sent the same search 18 times in a row and ended on half a sentence at round 34
 func TestExecuteDoesNotRunTheSameSearchAgain(t *testing.T) {
 	tool := &searchStubTool{countingTool: *newCountingTool(agenttools.ToolSearchKnowledge)}

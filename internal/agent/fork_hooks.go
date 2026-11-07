@@ -45,6 +45,10 @@ const toolsEndedMessage = "Tool execution has ended for this run. Respond to the
 
 // endToolsNearBudget: q044, past the limit handleMaxIterations answers unchecked, so the last two rounds answer and check without tools
 func (e *AgentEngine) endToolsNearBudget(state *types.AgentState, guards *loopGuards, messagesPtr *[]chat.Message) {
+	// a budget under 3 has no tool round before the last two, so it keeps upstream's tools-then-synthesis path
+	if e.config != nil && e.config.MaxIterations > 0 && e.config.MaxIterations < 3 {
+		return
+	}
 	if e.withinIterationBudget(state.CurrentRound + 2) {
 		return
 	}
@@ -144,8 +148,8 @@ func (e *AgentEngine) repeatedCall(ctx context.Context, toolTag string, tc types
 	}
 }
 
-// recordCall remembers a successful knowledge-base call; a failed call may succeed when retried
-func (e *AgentEngine) recordCall(key string, round int, success bool) {
+// recordKBCall remembers a successful knowledge-base call; a failed call may succeed when retried
+func (e *AgentEngine) recordKBCall(key string, round int, success bool) {
 	if key == "" || !success {
 		return
 	}
