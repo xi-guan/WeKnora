@@ -1,6 +1,6 @@
 # Own frontend `ui/` (user asked 2026-11-07: "我想要一个我自己的, 只包含我想要的"; start with the frontend, code first, styling after the design)
 
-Spec: `sweden-health/UI-BRIEF.md` (in the main tree, untracked). API: `API.md`. Worktree `/Users/xig/coaster/oss/WeKnora-ui`, branch `ui/start` from `p10/v0.9.0`; `frontend/` stays as upstream's admin UI.
+Spec: `sweden-health/UI-BRIEF.md` (in the main tree, untracked). API: `API.md`. Built on branch `ui/start` in a separate worktree, fast-forwarded into `main` 2026-11-08 (user: "可以合"), then branch and worktree removed; `frontend/` stays as upstream's admin UI.
 Stack: Vue 3 + Vite + TypeScript like `frontend/`, `marked` + `dompurify` for answers, native `fetch` for the stream, tests with `tsx --test` like `frontend/`.
 Live questions share oMLX with the other session's eval runs: check `pgrep -f eval.py` first.
 
