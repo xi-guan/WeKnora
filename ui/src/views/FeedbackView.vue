@@ -1,163 +1,164 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, shallowRef } from 'vue'
-import { kbFeedback, kbFeedbackDetail, listAgents, listKnowledgeBases } from '@/api/endpoints'
-import type { AnswerFeedback } from '@/api/types'
-import AnswerCard from '@/components/AnswerCard.vue'
-import ProcessPanel, { type Focus } from '@/components/ProcessPanel.vue'
-import type { Turn } from '@/chat/useChat'
-import { when } from '@/format'
-import { fromMessage } from '@/process/model'
+import { onMounted, ref, shallowRef } from 'vue'
+import { listAgents } from '@/api/endpoints'
+import { downvoted, feedbackTime, loadDownvoted } from '@/feedback/downvoted'
+import { t } from '@/i18n'
 
-interface Row extends AnswerFeedback {
-  kbId: string
-}
-
-const rows = ref<Row[]>([])
 const agentNames = shallowRef(new Map<string, string>())
 const error = ref('')
-const loading = ref(true)
-
-const picked = ref<Row | null>(null)
-const turn = ref<Turn | null>(null)
-const detailError = ref('')
-const focus = ref<Focus | null>(null)
 
 onMounted(async () => {
   try {
-    const [kbs, agents] = await Promise.all([listKnowledgeBases(), listAgents()])
+    const [agents] = await Promise.all([listAgents(), loadDownvoted()])
     agentNames.value = new Map(agents.map((a) => [a.id, a.name]))
-    // a feedback row is listed under every KB the answer searched, so keep one per message
-    const seen = new Set<string>()
-    const lists = await Promise.all(kbs.map(async (kb) => (await kbFeedback(kb.id).catch(() => [])).map((f) => ({ ...f, kbId: kb.id }))))
-    rows.value = lists
-      .flat()
-      .filter((f) => f.rating === -1 && !seen.has(f.message_id) && seen.add(f.message_id))
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
-  } finally {
-    loading.value = false
   }
 })
 
-async function open(r: Row) {
-  picked.value = r
-  turn.value = null
-  focus.value = null
-  detailError.value = ''
-  try {
-    const d = await kbFeedbackDetail(r.kbId, r.id)
-    if (picked.value !== r) return
-    if (!d.message) {
-      detailError.value = '这条回答已经不在了。'
-      return
-    }
-    turn.value = { key: d.message.id, process: reactive(fromMessage(r.question ?? '', d.message)), rating: -1 }
-  } catch (e) {
-    detailError.value = e instanceof Error ? e.message : String(e)
-  }
-}
-
 const agentName = (id?: string) => (id ? agentNames.value.get(id) ?? '' : '')
-const panelProcess = computed(() => turn.value?.process)
 </script>
 
 <template>
-  <div class="page">
+  <main class="fb">
     <header class="top">
-      <RouterLink to="/" class="back">← 问答</RouterLink>
-      <h1>反馈</h1>
-      <span class="muted small">{{ rows.length }} 条被踩的回答</span>
+      <h1>{{ t('feedback.title') }}</h1>
+      <span class="meta">{{ t('feedback.subtitle', { n: downvoted?.length ?? 0 }) }}</span>
     </header>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <div class="body">
-      <section class="list">
-        <p v-if="loading" class="muted"><span class="spinner" /> 加载中</p>
-        <p v-else-if="!rows.length" class="muted">还没有被踩的回答</p>
-        <button v-for="r in rows" :key="r.id" class="row" :class="{ current: picked?.id === r.id }" @click="open(r)">
-          <span class="q">{{ r.question }}</span>
-          <span class="muted small">{{ when(r.created_at) }} · {{ agentName(r.agent_id) }}</span>
-          <span v-if="r.comment" class="comment small">{{ r.comment }}</span>
-        </button>
-      </section>
-      <section v-if="picked" class="detail">
-        <p v-if="detailError" class="error">{{ detailError }}</p>
-        <AnswerCard v-else-if="turn" :turn="turn" :active="true" @process="focus = null" @passage="(f) => (focus = f)" />
-        <p v-else class="muted"><span class="spinner" /> 加载中</p>
-      </section>
-      <ProcessPanel v-if="panelProcess" :process="panelProcess" :focus="focus" @close="picked = null" @back="focus = null" />
+    <div class="scroll">
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <p v-else-if="!downvoted" class="muted"><span class="spinner" /> {{ t('feedback.loading') }}</p>
+      <p v-else-if="!downvoted.length" class="muted">{{ t('feedback.none') }}</p>
+      <div v-else class="card">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th scope="col" class="q">{{ t('feedback.colQuestion') }}</th>
+              <th scope="col">{{ t('feedback.colTime') }}</th>
+              <th scope="col">{{ t('feedback.colWorkspace') }}</th>
+              <th scope="col" class="c">{{ t('feedback.colComment') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in downvoted" :key="r.id">
+              <td>
+                <RouterLink :to="{ name: 'feedback-detail', params: { feedbackId: r.id } }">{{ r.question || t('feedback.noQuestion') }}</RouterLink>
+              </td>
+              <td class="nowrap">{{ feedbackTime(r.created_at) }}</td>
+              <td class="nowrap">{{ agentName(r.agent_id) }}</td>
+              <td :class="{ empty: !r.comment }">{{ r.comment || t('feedback.noComment') }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
+  </main>
 </template>
 
 <style scoped>
-.page {
-  height: 100vh;
+.fb {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  height: 100vh;
 }
 
 .top {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 20px;
+  gap: 12px;
+  height: 64px;
+  padding: 0 24px;
   border-bottom: 1px solid var(--line);
-}
-
-.top h1 {
-  font-size: 16px;
-  margin: 0;
-}
-
-.back {
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.body {
-  flex: 1;
-  display: flex;
-  min-height: 0;
-}
-
-.list {
-  width: 320px;
   flex: none;
-  overflow-y: auto;
-  border-right: 1px solid var(--line);
-  padding: 8px;
 }
 
-.row {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  border: none;
-  text-align: left;
-  padding: 8px;
+h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
 }
 
-.row:hover,
-.row.current {
-  background: var(--bg-soft);
+.meta {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.comment {
-  color: var(--warn);
-}
-
-.detail {
+.scroll {
   flex: 1;
-  min-width: 0;
-  overflow-y: auto;
-  padding: 20px 24px;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 24px 32px;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow-x: auto;
+}
+
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.tbl th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 0 16px;
+  height: 36px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+
+.tbl th.q {
+  width: 38%;
+}
+
+.tbl th.c {
+  width: 34%;
+}
+
+.tbl td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #ededea;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+
+.tbl tr:last-child td {
+  border-bottom: 0;
+}
+
+.tbl tr:hover td {
+  background: var(--surface-2);
+}
+
+.tbl a {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.tbl a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.empty {
+  color: #8a8e94;
 }
 
 .error {
   color: var(--danger);
-  padding: 0 20px;
 }
 </style>

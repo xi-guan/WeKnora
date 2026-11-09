@@ -101,9 +101,12 @@ export interface KnowledgeBase {
 
 export interface Knowledge {
   id: string
+  knowledge_base_id?: string
   title?: string
   file_name?: string
   source?: string
+  // set by the import scripts: the site a document came from and its page there
+  metadata?: { source?: string; source_url?: string } | null
   created_at: string
 }
 

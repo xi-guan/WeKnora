@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import type { Message, StreamFrame } from '@/api/types'
-import { applyFrame, fromMessage, isDraft, materials, newProcess, splitAnswer, summarize, type Process, type Step } from './model'
+import { applyFrame, fromMessage, isDraft, materials, newProcess, splitAnswer, summarize, timeline, timeSplit, type Process, type Step } from './model'
 
 // q004 of Swedish run 20261107-141240: forced search, thinking, a held draft, 3 grounding checks, thinking, answer with the check's note
 const q004 = JSON.parse(readFileSync(new URL('./fixtures/stream-q004.json', import.meta.url), 'utf8')) as {
@@ -164,6 +164,42 @@ test('the draft before the checks is found in the stream and in storage alike', 
     assert.equal(drafts.length, 1)
     assert.match((drafts[0] as { text: string }).text, /Enligt riktlinjerna/)
   }
+})
+
+test('searches are counted by who started them', () => {
+  assert.deepEqual(summarize(run(q004.question, q004.events)).byOrigin, { forced: 1, model: 0, check: 3 })
+})
+
+test('time split: parallel checks count once; history folds thinking and the answer into the rest', () => {
+  // thinking 1135 + 789 + 1213, forced search 973 + the longest of three parallel checks 3208, answer 804
+  assert.deepEqual(timeSplit(run(q004.question, q004.events)), { totalMs: 12345, thinkMs: 3137, searchMs: 4181, answerMs: 804, otherMs: 4223 })
+  const [user, assistant] = JSON.parse(readFileSync(new URL('./fixtures/load-q004.json', import.meta.url), 'utf8')) as Message[]
+  assert.deepEqual(timeSplit(fromMessage(user!.content, assistant!)), {
+    totalMs: 12345,
+    thinkMs: undefined,
+    searchMs: 973 + 3207,
+    answerMs: undefined,
+    otherMs: 12345 - 973 - 3207,
+  })
+})
+
+test('a running answer is timed from when it was asked', () => {
+  const p = newProcess('q')
+  p.startedAt = 1_000
+  applyFrame(p, { response_type: 'thinking', content: 'a', data: { event_id: 't1' } })
+  applyFrame(p, { response_type: 'thinking', content: '', done: true, data: { event_id: 't1', duration_ms: 2_000 } })
+  const t = timeSplit(p, 9_000)
+  assert.equal(t.totalMs, 8_000)
+  assert.equal(t.thinkMs, 2_000)
+  assert.equal(t.otherMs, 6_000)
+})
+
+test('the timeline folds each run of one check into one item and keeps step indexes', () => {
+  const items = timeline(run(q004.question, q004.events).steps)
+  assert.deepEqual(
+    items.map((it) => (it.kind === 'checks' ? `checks:${it.check}:${it.steps.length}:${it.durationMs}@${it.index}` : `${it.step.kind}@${it.index}`)),
+    ['question@0', 'search@1', 'thinking@2', 'thinking@3', 'checks:grounding:3:3208@4', 'thinking@7'],
+  )
 })
 
 test('an answer without the check note is all body', () => {

@@ -1,22 +1,44 @@
 :root {
-  --fg: #1f2328;
-  --muted: #6b7280;
-  --faint: #9ca3af;
-  --line: #e5e7eb;
-  --bg: #ffffff;
-  --bg-soft: #f7f7f8;
-  --accent: #2f6f62;
-  --accent-soft: #e6f0ee;
-  --warn: #8a6100;
-  --warn-bg: #fff6d6;
-  --warn-line: #f0d47a;
-  --danger: #b42318;
+  --bg: #f6f6f4;
+  --nav-bg: #efefec;
+  --surface: #ffffff;
+  --surface-2: #fafaf9;
+  --fill: #f0f0ed;
+  --hover: #e4e4e0;
+  --hover-soft: #ebebe7;
+  --line: #e2e2de;
+  --line-strong: #d0d0cb;
+  --line-soft: #e8e8e4;
+  --fg: #1b1d20;
+  --fg-2: #2a2d31;
+  --fg-3: #3a3d42;
+  --icon: #55595f;
+  --muted: #5f636a;
+  --faint: #a3a6ab;
+  --accent: #275d8f;
+  --accent-hover: #1c4770;
+  --accent-ink: #163e63;
+  --accent-soft: #e8f0f7;
+  --accent-soft-2: #cfe0f0;
+  --accent-line: #9fbcd8;
+  --warn-bg: #fdf6dd;
+  --warn-line: #e8cf7a;
+  --warn-chip: #f3de96;
+  --warn: #5e4500;
+  --warn-ink: #4d3800;
+  --danger: #7a2a21;
+  --danger-ink: #6e1f17;
+  --danger-bg: #fbefed;
+  --danger-line: #e6b9b3;
+  --none-line: #b5b8bc;
   --radius: 6px;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: 'IBM Plex Sans', 'Noto Sans SC', system-ui, -apple-system, 'PingFang SC', sans-serif;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.55;
   color: var(--fg);
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -27,18 +49,27 @@ body {
   margin: 0;
 }
 
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
 button {
   font: inherit;
   color: inherit;
   cursor: pointer;
-  border: 1px solid var(--line);
-  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
   border-radius: var(--radius);
   padding: 4px 10px;
 }
 
 button:hover:not(:disabled) {
-  border-color: var(--faint);
+  background: var(--bg);
 }
 
 button:disabled {
@@ -50,16 +81,57 @@ button.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
+  font-weight: 500;
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
 }
 
 button.link {
   border: none;
   background: none;
   padding: 0;
-  color: var(--muted);
+  color: var(--accent);
 }
 
-button.link:hover {
+button.link:hover:not(:disabled) {
+  background: none;
+  color: var(--accent-hover);
+}
+
+/* the design's small bordered button; .on marks a pressed one */
+.btn-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+
+.btn-sm.on {
+  background: var(--accent-soft);
+  border-color: #bbd0e4;
+  color: var(--accent-hover);
+}
+
+.iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--icon);
+}
+
+.iconbtn:hover:not(:disabled) {
+  background: var(--hover-soft);
   color: var(--fg);
 }
 
@@ -68,10 +140,10 @@ textarea,
 select {
   font: inherit;
   color: inherit;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   padding: 6px 8px;
-  background: var(--bg);
+  background: var(--surface);
 }
 
 input:focus,
@@ -79,6 +151,20 @@ textarea:focus,
 select:focus {
   outline: 2px solid var(--accent-soft);
   border-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 1px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .muted {
@@ -90,7 +176,11 @@ select:focus {
 }
 
 .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--mono);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
 .spinner {
@@ -112,33 +202,72 @@ select:focus {
 
 .markdown table {
   border-collapse: collapse;
-  margin: 8px 0;
-}
-
-.markdown th,
-.markdown td {
-  border: 1px solid var(--line);
-  padding: 4px 10px;
-  text-align: left;
+  width: 100%;
+  margin: 4px 0 12px;
+  font-size: 14px;
 }
 
 .markdown th {
-  background: var(--bg-soft);
+  text-align: left;
+  font-weight: 500;
+  color: var(--fg-3);
+  background: var(--fill);
+  padding: 8px 12px;
+  border-bottom: 1px solid #dcdcd7;
+}
+
+.markdown td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  font-variant-numeric: tabular-nums;
+  vertical-align: top;
 }
 
 .markdown p {
-  margin: 0 0 8px;
+  margin: 0 0 12px;
 }
 
 .markdown p:last-child {
   margin-bottom: 0;
 }
 
+/* headings in an answer label its sections; browser sizes made them louder than the question */
+.markdown :is(h1, h2, h3, h4) {
+  margin: 18px 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.markdown h1 {
+  font-size: 17px;
+}
+
+.markdown h2 {
+  font-size: 16px;
+}
+
+.markdown :is(h1, h2, h3, h4):first-child {
+  margin-top: 0;
+}
+
+.markdown blockquote {
+  margin: 0 0 12px;
+  padding-left: 12px;
+  border-left: 3px solid var(--line-strong);
+}
+
 .markdown .quote {
   background: var(--accent-soft);
+  color: var(--accent-ink);
   border-radius: 3px;
-  padding: 0 2px;
+  padding: 1px 3px;
+  box-shadow: inset 0 -1.5px 0 var(--accent-line);
   cursor: pointer;
+}
+
+.markdown .quote:hover {
+  background: var(--accent-soft-2);
 }
 
 .markdown .cite {
@@ -156,6 +285,7 @@ select:focus {
 }
 
 mark {
-  background: var(--warn-bg);
-  outline: 1px solid var(--warn-line);
+  background: #f9e7ae;
+  color: inherit;
+  border-radius: 2px;
 }

@@ -1,4 +1,5 @@
 import type { Message, SearchRow, StreamFrame, TokenUsage, ToolResultData } from '@/api/types'
+import { t } from '@/i18n'
 
 // Who started a search: the model, the fork's forced first search, or one of the answer checks (quote, grounding, number, answer).
 export type SearchOrigin = { by: 'model' } | { by: 'forced' } | { by: 'check'; check: string }
@@ -26,6 +27,10 @@ export interface Process {
   error?: string
   assistantMessageId?: string
   title?: string
+  // epoch ms the question was asked: now for a live one, the stored answer's created_at from history
+  startedAt?: number
+  // request id of the stream, shown with an error
+  requestId?: string
 }
 
 const CHECK_ID = /^([a-z]+)_check_\d+$/
@@ -39,7 +44,7 @@ export function searchOrigin(toolCallId: string): SearchOrigin {
 }
 
 export function newProcess(question: string): Process {
-  return { steps: [{ kind: 'question', id: 'question', text: question }], segments: [], answer: '', status: 'running' }
+  return { steps: [{ kind: 'question', id: 'question', text: question }], segments: [], answer: '', status: 'running', startedAt: Date.now() }
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -55,7 +60,7 @@ function finishTool(step: Step, data: ToolResultData, fallbackError: string) {
   if (step.kind !== 'search' && step.kind !== 'tool') return
   step.running = false
   step.durationMs = data.duration_ms
-  step.error = data.success === false ? data.error || fallbackError || '失败' : undefined
+  step.error = data.success === false ? data.error || fallbackError || t('process.failed') : undefined
   if (step.kind === 'search') {
     step.results = data.results ?? []
     step.count = data.count ?? step.results.length
@@ -70,6 +75,7 @@ export function applyFrame(p: Process, f: StreamFrame) {
   const data = f.data ?? {}
   const eventId = str(data.event_id)
   const content = f.content ?? ''
+  if (f.id) p.requestId = f.id
   switch (f.response_type) {
     case 'agent_query':
       p.assistantMessageId = str(data.assistant_message_id) || p.assistantMessageId
@@ -140,7 +146,7 @@ export function applyFrame(p: Process, f: StreamFrame) {
     case 'error':
       if (data.tool_name) break
       p.status = 'error'
-      p.error = content || str(data.error) || '出错了'
+      p.error = content || str(data.error) || t('process.errorFallback')
       settle(p)
       break
     case 'stop':
@@ -170,6 +176,7 @@ function settle(p: Process) {
 export function fromMessage(question: string, m: Message): Process {
   const p = newProcess(question)
   p.assistantMessageId = m.id
+  p.startedAt = Date.parse(m.created_at) || undefined
   m.agent_steps?.forEach((st, i) => {
     if (st.reasoning_content?.trim()) p.steps.push({ kind: 'thinking', id: `stored-${i}`, text: st.reasoning_content, running: false })
     const calls = st.tool_calls ?? []
@@ -230,7 +237,7 @@ export function materials(p: Process): Material[] {
       const key = rowKey(r)
       if (seen.has(key)) continue
       seen.add(key)
-      const title = r.knowledge_title || '未命名文档'
+      const title = r.knowledge_title || t('process.untitled')
       let doc = byDoc.get(title)
       if (!doc) {
         doc = { title, knowledgeId: r.knowledge_id, chunks: [] }
@@ -245,6 +252,8 @@ export function materials(p: Process): Material[] {
 export interface Summary {
   totalMs?: number
   searches: number
+  // searches by who started them: the forced first search, the model, the answer checks
+  byOrigin: { forced: number; model: number; check: number }
   passages: number
   citedDocs: number
   promptTokens?: number
@@ -253,12 +262,76 @@ export interface Summary {
 
 export function summarize(p: Process): Summary {
   const mats = materials(p)
+  const byOrigin = { forced: 0, model: 0, check: 0 }
+  for (const s of p.steps) if (s.kind === 'search') byOrigin[s.origin.by]++
   return {
     totalMs: p.totalMs,
     searches: p.steps.filter((s) => s.kind === 'search').length,
+    byOrigin,
     passages: mats.reduce((n, m) => n + m.chunks.length, 0),
     citedDocs: mats.filter((m) => m.chunks.some((c) => c.cited)).length,
     promptTokens: p.usage?.prompt_tokens,
     completionTokens: p.usage?.completion_tokens,
   }
+}
+
+export interface TimeSplit {
+  totalMs: number
+  // undefined when the durations were not stored: history keeps none for thinking or the answer
+  thinkMs?: number
+  searchMs: number
+  answerMs?: number
+  // the rest: queueing, time to first token, the detectors between steps
+  otherMs: number
+}
+
+const isCall = (s?: Step): s is Extract<Step, { kind: 'search' | 'tool' }> => s?.kind === 'search' || s?.kind === 'tool'
+
+// timeSplit attributes the total time; calls of one round run in parallel, so adjacent calls count their longest
+export function timeSplit(p: Process, now = Date.now()): TimeSplit {
+  const totalMs = p.status === 'running' && p.startedAt ? Math.max(0, now - p.startedAt) : p.totalMs ?? 0
+  const thinking = p.steps.filter((s): s is Extract<Step, { kind: 'thinking' }> => s.kind === 'thinking')
+  const unknown = thinking.length > 0 && thinking.every((s) => !s.running && s.durationMs === undefined)
+  const thinkMs = unknown ? undefined : thinking.reduce((n, s) => n + (s.durationMs ?? 0), 0)
+  let searchMs = 0
+  let run = 0
+  p.steps.forEach((s, i) => {
+    if (!isCall(s)) return
+    run = Math.max(run, s.durationMs ?? 0)
+    if (!isCall(p.steps[i + 1])) {
+      searchMs += run
+      run = 0
+    }
+  })
+  const answerMs = p.answerMs
+  const otherMs = Math.max(0, totalMs - (thinkMs ?? 0) - searchMs - (answerMs ?? 0))
+  return { totalMs, thinkMs, searchMs, answerMs, otherMs }
+}
+
+export type SearchStep = Extract<Step, { kind: 'search' }>
+
+export type Item =
+  | { kind: 'step'; step: Step; index: number }
+  // adjacent searches of one answer check, run in parallel by the system after the answer is written
+  | { kind: 'checks'; id: string; check: string; steps: SearchStep[]; index: number; durationMs?: number; running: boolean }
+
+// timeline is the steps for display, with each run of the same check folded into one item
+export function timeline(steps: Step[]): Item[] {
+  const out: Item[] = []
+  steps.forEach((s, index) => {
+    if (s.kind === 'search' && s.origin.by === 'check') {
+      const check = s.origin.check
+      const last = out.at(-1)
+      if (last?.kind === 'checks' && last.check === check && last.index + last.steps.length === index) {
+        last.steps.push(s)
+        if (s.durationMs !== undefined) last.durationMs = Math.max(last.durationMs ?? 0, s.durationMs)
+        last.running ||= s.running
+        return
+      }
+      out.push({ kind: 'checks', id: `checks-${s.id}`, check, steps: [s], index, durationMs: s.durationMs, running: s.running })
+      return
+    }
+    out.push({ kind: 'step', step: s, index })
+  })
+  return out
 }

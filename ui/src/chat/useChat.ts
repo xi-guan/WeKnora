@@ -1,16 +1,11 @@
-import { computed, reactive, ref, shallowRef } from 'vue'
-import {
-  createSession,
-  listAgents,
-  listSessions,
-  loadMessages,
-  rateAnswer,
-  sessionFeedback,
-  stopAnswer,
-} from '@/api/endpoints'
+import { computed, reactive, ref } from 'vue'
+import { createSession, loadMessages, rateAnswer, sessionFeedback, stopAnswer } from '@/api/endpoints'
 import { askAgent, continueAnswer } from '@/api/stream'
-import type { Agent, Session, StreamFrame } from '@/api/types'
+import type { StreamFrame } from '@/api/types'
+import { loadDownvoted } from '@/feedback/downvoted'
+import { t } from '@/i18n'
 import { applyFrame, fromMessage, newProcess, type Process } from '@/process/model'
+import { agentId, assistants, loadAssistants, pickAgent, refreshSessions, runningSession, sessions } from './sessions'
 
 export interface Turn {
   key: string
@@ -18,20 +13,11 @@ export interface Turn {
   rating?: 1 | -1
 }
 
-const AGENT_KEY = 'ui_agent'
-
-// an assistant is an agent with its own knowledge bases; the built-in ones search every KB
-export function assistantsOf(agents: Agent[]): Agent[] {
-  const own = agents.filter((a) => !a.is_builtin && a.config?.kb_selection_mode === 'selected' && a.config.knowledge_bases?.length)
-  return own.length ? own : agents.filter((a) => a.id === 'builtin-smart-reasoning')
-}
-
-const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
+// fetch rejects with a TypeError worded per browser when the server cannot be reached at all
+const unreachable = (e: unknown) => e instanceof TypeError && /fetch|network|load failed/i.test(e.message)
+const errText = (e: unknown) => (unreachable(e) ? t('chat.unreachable') : e instanceof Error ? e.message : String(e))
 
 export function useChat() {
-  const assistants = shallowRef<Agent[]>([])
-  const agentId = ref(localStorage.getItem(AGENT_KEY) || '')
-  const sessions = ref<Session[]>([])
   const sessionId = ref<string | null>(null)
   const turns = ref<Turn[]>([])
   const loadError = ref('')
@@ -41,23 +27,13 @@ export function useChat() {
   const busy = computed(() => turns.value.some((t) => t.process.status === 'running'))
   const agent = computed(() => assistants.value.find((a) => a.id === agentId.value))
 
-  function pickAgent(id: string) {
-    agentId.value = id
-    localStorage.setItem(AGENT_KEY, id)
-  }
-
   async function init() {
     try {
-      assistants.value = assistantsOf(await listAgents())
-      if (!assistants.value.some((a) => a.id === agentId.value) && assistants.value[0]) pickAgent(assistants.value[0].id)
+      await loadAssistants()
       await refreshSessions()
     } catch (e) {
       loadError.value = errText(e)
     }
-  }
-
-  async function refreshSessions() {
-    sessions.value = (await listSessions()).data
   }
 
   // follow fills a process from a stream until it closes; a close without complete or stop counts as an interruption
@@ -65,11 +41,12 @@ export function useChat() {
     controller?.abort()
     const c = new AbortController()
     controller = c
+    runningSession.value = sessionId.value
     try {
       await run((f) => applyFrame(p, f), c.signal)
       if (p.status === 'running') {
         p.status = 'error'
-        p.error = '连接中断, 回答没有完成'
+        p.error = t('chat.interrupted')
       }
     } catch (e) {
       if (c.signal.aborted) {
@@ -79,7 +56,10 @@ export function useChat() {
         p.error = errText(e)
       }
     } finally {
-      if (controller === c) controller = null
+      if (controller === c) {
+        controller = null
+        runningSession.value = null
+      }
     }
   }
 
@@ -161,7 +141,8 @@ export function useChat() {
     if (!sessionId.value || !id) return
     await rateAnswer(sessionId.value, id, rating, comment)
     t.rating = rating
+    loadDownvoted().catch(() => {})
   }
 
-  return { assistants, agent, agentId, pickAgent, sessions, sessionId, turns, busy, loadError, init, open, send, stop, retry, rate }
+  return { agent, agentId, sessions, sessionId, turns, busy, loadError, init, open, send, stop, retry, rate }
 }

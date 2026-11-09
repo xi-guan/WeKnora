@@ -1,4 +1,5 @@
 // Every call goes through apiFetch: bearer token, one refresh-and-retry on 401, backend error text in ApiError.
+import { t } from '@/i18n'
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -80,15 +81,15 @@ export function refreshToken(): Promise<string> {
   if (!refreshing) {
     refreshing = (async () => {
       const { refresh } = store.get()
-      if (!refresh) throw new AuthError('请重新登录', 401)
+      if (!refresh) throw new AuthError(t('common.signInAgain'), 401)
       const res = await fetch('/api/v1/auth/refresh', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken: refresh }),
       })
-      if (!res.ok) throw new AuthError('请重新登录', res.status)
+      if (!res.ok) throw new AuthError(t('common.signInAgain'), res.status)
       const body = await res.json()
-      if (!body.access_token || !body.refresh_token) throw new AuthError('请重新登录', 401)
+      if (!body.access_token || !body.refresh_token) throw new AuthError(t('common.signInAgain'), 401)
       store.set(body.access_token, body.refresh_token)
       return body.access_token as string
     })().finally(() => {
@@ -126,7 +127,7 @@ export async function authedFetch(path: string, init: RequestInit & { json?: unk
   res = await send(token)
   if (res.status === 401) {
     logout()
-    throw new AuthError('请重新登录', 401)
+    throw new AuthError(t('common.signInAgain'), 401)
   }
   return res
 }

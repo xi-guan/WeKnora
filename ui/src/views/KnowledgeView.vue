@@ -1,251 +1,463 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { listChunks, listKnowledge, listKnowledgeBases } from '@/api/endpoints'
-import type { Chunk, Knowledge, KnowledgeBase } from '@/api/types'
-import { when } from '@/format'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { listAgents, listKnowledgeBases } from '@/api/endpoints'
+import type { Knowledge, KnowledgeBase } from '@/api/types'
+import { AGENT_KEY } from '@/chat/sessions'
+import { thousands } from '@/format'
+import { t } from '@/i18n'
+import { buildTree, findNode, inCategory, label, NO_SOURCE, sourceOf } from '@/library/categories'
+import { docTitle, kbDocs } from '@/library/docs'
+import { ymd } from '@/library/passages'
 
-const PAGE = 50
+const PAGE = 20
+const route = useRoute()
+const router = useRouter()
+
 const kbs = ref<KnowledgeBase[]>([])
-const kbId = ref('')
-const keyword = ref('')
-const docs = ref<Knowledge[]>([])
-const total = ref(0)
-const page = ref(1)
-const error = ref('')
+const docs = shallowRef<Knowledge[]>([])
 const loading = ref(false)
+const error = ref('')
 
-const doc = ref<Knowledge | null>(null)
-const chunks = ref<Chunk[]>([])
-const chunkTotal = ref(0)
-const chunkError = ref('')
+// the KB, category, search and page live in the query, so the document page can link back to the same list
+const param = (k: string) => (typeof route.query[k] === 'string' ? (route.query[k] as string) : '')
+// without a KB in the query, the one the chosen workspace searches
+const preferred = ref('')
+const kbId = computed(() => param('kb') || preferred.value || kbs.value[0]?.id || '')
+const cat = computed(() => param('cat'))
+const page = computed(() => Math.max(1, Number(param('page')) || 1))
+const keyword = ref(param('q'))
 
-const kb = computed(() => kbs.value.find((k) => k.id === kbId.value))
-const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE)))
-
-const host = (url?: string) => {
-  try {
-    return url ? new URL(url).host : ''
-  } catch {
-    return ''
-  }
+function go(patch: Record<string, string | undefined>) {
+  const query: Record<string, string> = {}
+  for (const [k, v] of Object.entries({ ...route.query, ...patch })) if (typeof v === 'string' && v) query[k] = v
+  void router.replace({ query })
 }
 
 onMounted(async () => {
   try {
-    kbs.value = await listKnowledgeBases()
-    kbId.value = kbs.value[0]?.id ?? ''
+    const [list, agents] = await Promise.all([listKnowledgeBases(), listAgents().catch(() => [])])
+    const agent = agents.find((a) => a.id === localStorage.getItem(AGENT_KEY))
+    preferred.value = agent?.config?.knowledge_bases?.find((id) => list.some((k) => k.id === id)) ?? ''
+    kbs.value = list
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
   }
 })
 
-async function load() {
-  if (!kbId.value) return
+let loads = 0
+watch(kbId, async (id) => {
+  docs.value = []
+  if (!id) return
+  const ticket = ++loads
   loading.value = true
   error.value = ''
   try {
-    const r = await listKnowledge(kbId.value, page.value, PAGE, keyword.value.trim())
-    docs.value = r.data
-    total.value = r.total
+    const all = await kbDocs(id)
+    if (ticket === loads) docs.value = all
   } catch (e) {
-    error.value = e instanceof Error ? e.message : String(e)
+    if (ticket === loads) error.value = e instanceof Error ? e.message : String(e)
   } finally {
-    loading.value = false
+    if (ticket === loads) loading.value = false
   }
-}
-
-watch(kbId, () => {
-  page.value = 1
-  doc.value = null
-  void load()
-})
-watch(page, load)
+}, { immediate: true })
 
 let typing: ReturnType<typeof setTimeout> | undefined
-watch(keyword, () => {
+watch(keyword, (k) => {
   clearTimeout(typing)
-  typing = setTimeout(() => {
-    page.value = 1
-    void load()
-  }, 300)
+  typing = setTimeout(() => go({ q: k.trim(), page: undefined }), 250)
 })
 
-async function openDoc(d: Knowledge) {
-  doc.value = d
-  chunks.value = []
-  chunkTotal.value = 0
-  chunkError.value = ''
-  try {
-    // a document has at most a few hundred chunks; load them all, 100 per call
-    for (let p = 1; ; p++) {
-      const r = await listChunks(d.id, p)
-      if (doc.value !== d) return
-      chunks.value.push(...r.data)
-      chunkTotal.value = r.total
-      if (chunks.value.length >= r.total || r.data.length === 0) break
-    }
-  } catch (e) {
-    chunkError.value = e instanceof Error ? e.message : String(e)
-  }
+const tree = computed(() => buildTree(docs.value))
+const picked = computed(() => (cat.value ? findNode(tree.value, cat.value)?.node : undefined))
+const matches = computed(() => {
+  const k = keyword.value.trim().toLocaleLowerCase('sv')
+  return docs.value.filter((d) => inCategory(tree.value, d.id, cat.value) && (!k || docTitle(d).toLocaleLowerCase('sv').includes(k)))
+})
+const pages = computed(() => Math.max(1, Math.ceil(matches.value.length / PAGE)))
+const shown = computed(() => matches.value.slice((page.value - 1) * PAGE, page.value * PAGE))
+const first = computed(() => (matches.value.length ? (page.value - 1) * PAGE + 1 : 0))
+
+const pickKb = (id: string) => {
+  keyword.value = ''
+  go({ kb: id, cat: undefined, q: undefined, page: undefined })
 }
+const pickCat = (key: string) => go({ cat: key || undefined, page: undefined })
+const turn = (n: number) => go({ page: n > 1 ? String(n) : undefined })
+const sourceName = (d: Knowledge) => (sourceOf(d) === NO_SOURCE ? '' : label(sourceOf(d)))
 </script>
 
 <template>
-  <div class="page">
+  <main class="lib">
     <header class="top">
-      <RouterLink to="/" class="back">← 问答</RouterLink>
-      <h1>资料</h1>
-      <select v-if="kbs.length > 1" v-model="kbId" aria-label="知识库">
-        <option v-for="k in kbs" :key="k.id" :value="k.id">{{ k.name }}</option>
-      </select>
-      <span v-else class="muted">{{ kb?.name }}</span>
-      <input v-model="keyword" type="search" placeholder="按文档名搜索" aria-label="按文档名搜索" />
-      <span class="muted small">{{ kb?.knowledge_count ?? total }} 篇文档</span>
+      <h1>{{ t('library.title') }}</h1>
+      <div v-if="kbs.length > 1" class="seg" role="group" :aria-label="t('library.kb')">
+        <button v-for="k in kbs" :key="k.id" :class="{ on: k.id === kbId }" :aria-pressed="k.id === kbId" @click="pickKb(k.id)">
+          {{ k.name }}
+        </button>
+      </div>
+      <span v-else class="muted">{{ kbs[0]?.name }}</span>
+      <span class="grow" />
+      <div class="search">
+        <label for="doc-q" class="sr">{{ t('library.search') }}</label>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg>
+        <input id="doc-q" v-model="keyword" type="search" :placeholder="t('library.search')" />
+      </div>
     </header>
+    <div class="stats">
+      <span><b>{{ thousands(docs.length) }}</b> {{ t('library.docsUnit', { n: docs.length }) }}</span>
+      <span v-if="tree.sources"><b>{{ tree.sources }}</b> {{ t('library.sourcesUnit', { n: tree.sources }) }}</span>
+    </div>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <div class="body">
+      <nav class="tree" :aria-label="t('library.categories')">
+        <button class="item flat" :class="{ on: !cat }" :aria-current="!cat || undefined" @click="pickCat('')">
+          {{ t('library.all') }}<span class="n">{{ docs.length }}</span>
+        </button>
+        <template v-for="n in tree.nodes" :key="n.key">
+          <button
+            v-if="n.children.length"
+            class="group"
+            :class="{ on: cat === n.key }"
+            :aria-current="cat === n.key || undefined"
+            @click="pickCat(n.key)"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            {{ n.label }}<span class="n">{{ n.count }}</span>
+          </button>
+          <button
+            v-for="c in n.children"
+            :key="c.key"
+            class="item"
+            :class="{ on: cat === c.key }"
+            :aria-current="cat === c.key || undefined"
+            @click="pickCat(c.key)"
+          >
+            {{ c.label }}<span class="n">{{ c.count }}</span>
+          </button>
+          <button
+            v-if="!n.children.length"
+            class="item flat"
+            :class="{ on: cat === n.key }"
+            :aria-current="cat === n.key || undefined"
+            @click="pickCat(n.key)"
+          >
+            {{ n.label }}<span class="n">{{ n.count }}</span>
+          </button>
+        </template>
+      </nav>
       <section class="list">
-        <table>
-          <thead>
-            <tr><th>文档名</th><th>来源</th><th>收录日期</th></tr>
-          </thead>
-          <tbody>
-            <tr v-for="d in docs" :key="d.id" :class="{ current: doc?.id === d.id }" tabindex="0" @click="openDoc(d)" @keydown.enter="openDoc(d)">
-              <td>{{ d.title || d.file_name }}</td>
-              <td class="muted small">{{ host(d.source) }}</td>
-              <td class="muted small">{{ when(d.created_at) }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p v-if="!loading && !docs.length" class="muted">没有找到文档</p>
-        <nav class="pager small">
-          <button :disabled="page <= 1" @click="page--">上一页</button>
-          <span>{{ page }} / {{ pages }}</span>
-          <button :disabled="page >= pages" @click="page++">下一页</button>
-        </nav>
-      </section>
-      <section v-if="doc" class="doc">
-        <h2>{{ doc.title || doc.file_name }}</h2>
-        <p class="small">
-          <a v-if="doc.source" :href="doc.source" target="_blank" rel="noopener">{{ doc.source }}</a>
-          <span class="muted"> · {{ chunkTotal }} 个段落</span>
-        </p>
-        <p v-if="chunkError" class="error">{{ chunkError }}</p>
-        <ol class="chunks">
-          <li v-for="c in chunks" :key="c.id">
-            <span class="n muted small">第 {{ c.chunk_index + 1 }} 段</span>
-            <div class="text small">{{ c.content }}</div>
-          </li>
-        </ol>
+        <div class="list-head">
+          <h2>{{ picked?.label ?? t('library.allDocs') }}</h2>
+          <span class="meta">{{ t('library.countSorted', { n: matches.length }) }}</span>
+        </div>
+        <p v-if="loading" class="muted"><span class="spinner" /> {{ t('library.loading') }}</p>
+        <template v-else>
+          <div class="card">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('library.colName') }}</th>
+                  <th scope="col">{{ t('library.colSource') }}</th>
+                  <th scope="col">{{ t('library.colDate') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="d in shown" :key="d.id">
+                  <td class="name">
+                    <RouterLink :to="{ name: 'doc', params: { knowledgeId: d.id } }">{{ docTitle(d) }}</RouterLink>
+                  </td>
+                  <td>{{ sourceName(d) }}</td>
+                  <td>{{ ymd(d.created_at) }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p v-if="!shown.length" class="none muted">{{ t('library.none') }}</p>
+          </div>
+          <div class="pager">
+            <span class="meta">{{ t('library.range', { from: first, to: first ? first + shown.length - 1 : 0, n: matches.length }) }}</span>
+            <div class="buttons">
+              <button class="btn-sm" :disabled="page <= 1" @click="turn(page - 1)">{{ t('library.prev') }}</button>
+              <button class="btn-sm" :disabled="page >= pages" @click="turn(page + 1)">{{ t('library.next') }}</button>
+            </div>
+          </div>
+        </template>
       </section>
     </div>
-  </div>
+  </main>
 </template>
 
 <style scoped>
-.page {
-  height: 100vh;
+.lib {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  height: 100vh;
 }
 
 .top {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 20px;
+  gap: 16px;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  min-height: 64px;
+  padding: 12px 24px;
   border-bottom: 1px solid var(--line);
+  flex: none;
 }
 
-.top h1 {
-  font-size: 16px;
+h1 {
   margin: 0;
+  font-size: 16px;
+  font-weight: 600;
 }
 
-.top input {
-  width: 260px;
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--hover-soft);
+  gap: 2px;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
-.back {
-  color: var(--muted);
-  text-decoration: none;
+.seg button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 13px;
+  color: #45494f;
+  white-space: nowrap;
+}
+
+.seg button:hover:not(.on) {
+  background: transparent;
+  color: var(--fg);
+}
+
+.seg button.on {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  font-weight: 500;
+}
+
+.grow {
+  flex: 1;
+}
+
+.search {
+  position: relative;
+  width: 320px;
+  max-width: 100%;
+  color: #6a6e75;
+}
+
+.search svg {
+  position: absolute;
+  left: 11px;
+  top: 11px;
+}
+
+.search input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 34px;
+  border-radius: 8px;
+  font-size: 13.5px;
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 24px;
+  border-bottom: 1px solid #ededea;
+  background: var(--surface-2);
+  font-size: 13px;
+  color: var(--fg-3);
+  flex: none;
+}
+
+.stats b {
+  font-weight: 600;
 }
 
 .body {
   flex: 1;
-  display: flex;
   min-height: 0;
+  display: flex;
+}
+
+.tree {
+  flex: 0 0 280px;
+  padding: 16px 12px;
+  border-right: 1px solid var(--line);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tree button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  font-size: 13px;
+}
+
+.tree .group {
+  padding: 0 8px;
+  margin-top: 8px;
+  font-weight: 500;
+  color: var(--fg-2);
+}
+
+.tree .item {
+  padding: 0 8px 0 28px;
+  color: var(--fg-3);
+}
+
+.tree .item.flat {
+  padding-left: 8px;
+}
+
+.tree .item:not(.flat) + .item.flat {
+  margin-top: 8px;
+}
+
+.tree button:hover:not(:disabled) {
+  background: var(--hover-soft);
+}
+
+.tree button.on {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-weight: 500;
+}
+
+.tree button.on:hover {
+  background: #dfeaf4;
+}
+
+.n {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
 }
 
 .list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 8px 20px;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: auto;
+  padding: 16px 24px 24px;
 }
 
-.doc {
-  width: 46%;
-  overflow-y: auto;
-  border-left: 1px solid var(--line);
-  padding: 16px 20px;
+.list-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
-table {
+h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.meta {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow-x: auto;
+}
+
+.tbl {
   width: 100%;
   border-collapse: collapse;
+  font-size: 13.5px;
 }
 
-th {
+.tbl th {
   text-align: left;
   font-weight: 500;
-  color: var(--muted);
   font-size: 12px;
-  padding: 6px 8px;
+  color: var(--muted);
+  padding: 0 16px;
+  height: 36px;
   border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
 }
 
-td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--line);
+.tbl td {
+  padding: 0 16px;
+  height: 44px;
+  border-bottom: 1px solid #ededea;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-tbody tr {
-  cursor: pointer;
+.tbl tr:last-child td {
+  border-bottom: 0;
 }
 
-tbody tr:hover,
-tbody tr.current {
-  background: var(--bg-soft);
+.tbl tr:hover td {
+  background: var(--surface-2);
+}
+
+.tbl td.name {
+  white-space: normal;
+  width: 60%;
+}
+
+.tbl a {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.tbl a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.none {
+  margin: 0;
+  padding: 16px;
 }
 
 .pager {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 0;
+  justify-content: space-between;
+  margin-top: 12px;
 }
 
-.doc h2 {
-  font-size: 16px;
-  margin: 0 0 4px;
-}
-
-.chunks {
-  list-style: none;
-  padding: 0;
-}
-
-.chunks li {
-  border-top: 1px solid var(--line);
-  padding: 8px 0;
-}
-
-.text {
-  white-space: pre-wrap;
+.buttons {
+  display: flex;
+  gap: 6px;
 }
 
 .error {
   color: var(--danger);
-  padding: 0 20px;
+  padding: 0 24px;
 }
 </style>

@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { api, ApiError, errorText, saveTokens } from './http'
 import type { Agent, AnswerFeedback, Chunk, Knowledge, KnowledgeBase, Message, Session } from './types'
 
@@ -17,7 +18,7 @@ export async function login(email: string, password: string): Promise<void> {
   })
   if (!res.ok) throw new ApiError(await errorText(res), res.status)
   const body = await res.json()
-  if (!body.success || !body.token) throw new ApiError(body.message || '登录失败', res.status)
+  if (!body.success || !body.token) throw new ApiError(body.message || t('common.signInFailed'), res.status)
   saveTokens(body.token, body.refresh_token)
 }
 
@@ -60,7 +61,9 @@ export const listKnowledge = (kbId: string, page: number, pageSize: number, keyw
   return api<Page<Knowledge>>(`/knowledge-bases/${encodeURIComponent(kbId)}/knowledge?${q}`)
 }
 
-export const listChunks = (knowledgeId: string, page: number, pageSize = 100) =>
+export const getKnowledge = async (id: string) => (await api<Data<Knowledge>>(`/knowledge/${encodeURIComponent(id)}`)).data
+
+export const listChunks =(knowledgeId: string, page: number, pageSize = 100) =>
   api<Page<Chunk>>(`/chunks/${encodeURIComponent(knowledgeId)}?page=${page}&page_size=${pageSize}`)
 
 export const chunkById = async (id: string) => (await api<Data<Chunk & { knowledge_id: string }>>(`/chunks/by-id/${encodeURIComponent(id)}`)).data
