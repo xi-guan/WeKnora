@@ -12,7 +12,7 @@ export BUILDX_BUILDER := "default"
 
 # fixed local dev account, created by dev-seed; dev servers bind 0.0.0.0, so the LAN can reach it too
 dev_email := env("WEKNORA_DEV_EMAIL", "dev@weknora.local")
-dev_password := env("WEKNORA_DEV_PASSWORD", "")
+dev_password := env("WEKNORA_DEV_PASSWORD", "")  # set it in .env; the fork is public, so no default here
 
 # langfuse (LLM tracing) for `just dev` only; `just start` keeps the docker-network values from .env
 langfuse_port := "5177"
@@ -76,6 +76,7 @@ _dev-all:
 dev-seed:
     #!/usr/bin/env bash
     set -euo pipefail
+    [ -n "{{dev_password}}" ] || { echo "✗ set WEKNORA_DEV_PASSWORD in .env"; exit 1; }
     api="http://localhost:${APP_PORT:-8080}/api/v1"
     cli=cli/bin/weknora
     [ -x "$cli" ] || make -C cli build
@@ -105,6 +106,7 @@ dev-seed:
 _dev-infra:
     #!/usr/bin/env bash
     set -euo pipefail
+    [ -n "{{dev_password}}" ] || { echo "✗ set WEKNORA_DEV_PASSWORD in .env"; exit 1; }
     # 9100 (compose default for langfuse minio) is often taken by dart devtools
     export LANGFUSE_WEB_PORT={{langfuse_port}} LANGFUSE_NEXTAUTH_URL=http://localhost:{{langfuse_port}} \
         LANGFUSE_MINIO_S3_PORT=5178 LANGFUSE_MINIO_CONSOLE_PORT=5179 \
