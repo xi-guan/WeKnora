@@ -59,6 +59,19 @@ func TestQuoteCheckNote(t *testing.T) {
 			sources: quoteCheckSource,
 		},
 		{
+			// a summary restates what the answer quoted above; checking it again only costs a search
+			name:    "a summary paragraph needs no quote of its own",
+			answer:  "执伞鬼是暗河第一杀手「有暗河第一杀手执伞鬼」。\n\n**结论：执伞鬼是暗河最强的杀手, 无人能敌。**\n\nSammanfattningsvis är han den farligaste i Anhe.",
+			sources: quoteCheckSource,
+		},
+		{
+			name:    "paragraphs under a summary heading, until the next heading",
+			answer:  "执伞鬼是暗河第一杀手「有暗河第一杀手执伞鬼」。\n\n## 小结\n\n执伞鬼是暗河最强的杀手, 后来隐退江湖。\n\n## 其他\n\n执伞鬼的真名是姬千凡, 后来隐退江湖, 不知所终。",
+			sources: quoteCheckSource,
+			want:    []string{"没有附原文引用的段落 (1 段): \"执伞鬼的真名是姬千凡, 后来隐退江湖,…\""},
+			absent:  []string{"最强的杀手"},
+		},
+		{
 			name:    "no quote at all",
 			answer:  "执伞鬼的真名是姬千凡, 后来隐退江湖, 不知所终。",
 			sources: quoteCheckSource,

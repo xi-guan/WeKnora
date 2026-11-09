@@ -42,7 +42,13 @@ var (
 	listMarkerRE = regexp.MustCompile(`^(?:[-*+]|\d+[.)、])\s+`)
 	emptyQuoteRE = regexp.MustCompile(`「\s*」`)
 	blankRunRE   = regexp.MustCompile(`\n{3,}`)
+	// a summary restates claims quoted further up, so a paragraph or a heading's section starting so needs no quote
+	summaryRE = regexp.MustCompile(`(?i)^(?:结论|总结|小结|结语|综上|总之|总的来说|sammanfattning|sammantaget|slutsats|summary|in summary|to sum up|in conclusion|conclusion)`)
 )
+
+func isSummary(s string) bool {
+	return summaryRE.MatchString(strings.TrimSpace(strings.ReplaceAll(s, "*", "")))
+}
 
 // dropEmptyQuotes removes 「」 pairs with nothing inside; the model writes them for either mark and a rewrite copies them from its draft.
 func dropEmptyQuotes(answer string) string {
@@ -215,22 +221,26 @@ func quoteCheckNote(answer, sources string) string {
 	return "\n\n" + QuoteCheckHeading + "\n" + strings.Join(lines, "\n")
 }
 
-// unquotedParagraphs returns answer lines that read like claims but carry no 「」 quote.
+// unquotedParagraphs returns answer lines that read like claims but carry no 「」 quote; summaries are left out.
 func unquotedParagraphs(answer string) []string {
 	var out []string
-	inFence := false
+	inFence, inSummary := false, false
 	for _, raw := range strings.Split(answer, "\n") {
 		line := strings.TrimSpace(raw)
 		if strings.HasPrefix(line, "```") {
 			inFence = !inFence
 			continue
 		}
-		if inFence || line == "" || strings.ContainsAny(line[:1], "#|>") || strings.HasPrefix(line, "---") ||
+		if !inFence && strings.HasPrefix(line, "#") {
+			inSummary = isSummary(strings.TrimLeft(line, "# "))
+			continue
+		}
+		if inFence || inSummary || line == "" || strings.ContainsAny(line[:1], "#|>") || strings.HasPrefix(line, "---") ||
 			strings.HasSuffix(line, ":") || strings.HasSuffix(line, "：") || strings.Contains(line, "「") || len(quotesIn(line)) > 0 {
 			continue
 		}
 		line = listMarkerRE.ReplaceAllString(markupTagRE.ReplaceAllString(line, ""), "")
-		if letterCount(line) >= minParagraphRunes {
+		if letterCount(line) >= minParagraphRunes && !isSummary(line) {
 			out = append(out, strings.TrimSpace(line))
 		}
 	}
